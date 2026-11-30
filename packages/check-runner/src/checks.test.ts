@@ -172,7 +172,9 @@ test("an unavailable cache namespace does not skip the check command", async (t)
       forRule() {
         throw new Error("Cache unavailable");
       },
-      async clearRule() {},
+      async clearRule() {
+        throw new Error("Unexpected cache clear");
+      },
     },
   );
   assert.equal(calls.length, 1);
