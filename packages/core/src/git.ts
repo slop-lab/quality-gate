@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { posix } from "node:path";
 import { promisify } from "node:util";
 import type {
   ChangedProvider,
@@ -27,12 +28,12 @@ export class GitIndexFileSystemProvider implements FileSystemProvider {
     }
   }
   async isDirectory(path: string): Promise<boolean> {
-    return (await this.list(path)).length > 0;
+    return (await this.list(directoryPrefix(path))).length > 0;
   }
   async readDirectory(path: string): Promise<DirectoryEntry[]> {
-    const prefix = path === "." ? "" : `${path}/`;
+    const prefix = directoryPrefix(path);
     const entries = new Map<string, DirectoryEntry>();
-    for (const file of await this.list(path)) {
+    for (const file of await this.list(prefix)) {
       const remainder = file.slice(prefix.length);
       const name = remainder.split("/")[0];
       if (!name) continue;
@@ -56,12 +57,17 @@ export class GitIndexFileSystemProvider implements FileSystemProvider {
     });
     return new Uint8Array(stdout);
   }
-  private async list(path: string): Promise<string[]> {
-    const args = ["ls-files", "-z"];
-    if (path !== ".") args.push("--", path);
+  private async list(prefix: string): Promise<string[]> {
+    const args = ["--literal-pathspecs", "ls-files", "-z"];
+    if (prefix) args.push("--", prefix);
     const { stdout } = await execFileAsync("git", args, { cwd: this.root });
     return stdout.split("\0").filter(Boolean);
   }
+}
+
+function directoryPrefix(path: string): string {
+  const directory = posix.normalize(path).replace(/\/$/, "");
+  return directory === "." ? "" : `${directory}/`;
 }
 
 export class GitChangedProvider implements ChangedProvider {

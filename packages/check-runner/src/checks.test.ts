@@ -148,6 +148,37 @@ test("node-test expands and deduplicates globs, uses the current Node runtime an
   assert.deepEqual(calls[0]?.args.slice(2), [join(root, "one.test.mjs")]);
 });
 
+test("an unavailable cache namespace does not skip the check command", async (t) => {
+  const root = await testProject(t, "node-test");
+  await writeFile(join(root, "one.test.mjs"), "");
+  const calls: ProcessExecOptions[] = [];
+  const diagnostics = await runChecks(
+    root,
+    [
+      {
+        name: "tests",
+        type: "node-test",
+        files: ["*.test.mjs"],
+        cacheInputs: [],
+      },
+    ],
+    {
+      async exec(options) {
+        calls.push(options);
+        return { exitCode: 1, stdout: "test failure", stderr: "" };
+      },
+    },
+    {
+      forRule() {
+        throw new Error("Cache unavailable");
+      },
+      async clearRule() {},
+    },
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(diagnostics[0]?.metadata?.stdout, "test failure");
+});
+
 test("unittest discovers Python tests, retains failures, and rejects an empty suite", async (t) => {
   const python = process.platform === "win32" ? "python" : "python3";
   const provider = new NodeProcessProvider();

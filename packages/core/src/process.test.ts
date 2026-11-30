@@ -44,3 +44,20 @@ test("process provider distinguishes tool exit codes from spawn failures and tim
     }),
   );
 });
+
+test("a child that catches SIGTERM cannot outlast the execution timeout", {
+  skip: process.platform === "win32",
+}, async () => {
+  await assert.rejects(
+    new NodeProcessProvider().exec({
+      command: process.execPath,
+      args: [
+        "-e",
+        "process.on('SIGTERM', () => {}); setTimeout(() => process.exit(0), 1500);",
+      ],
+      cwd: process.cwd(),
+      timeoutMs: 500,
+    }),
+    { killed: true, signal: "SIGKILL" },
+  );
+});

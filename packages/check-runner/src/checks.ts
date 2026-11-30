@@ -121,7 +121,7 @@ export async function runChecks(
       }
       const key = fingerprint && (await fingerprint());
       const cache = key
-        ? cacheStore?.forRule(`checks/${check.name}`)
+        ? await tryCache(() => cacheStore?.forRule(`checks/${check.name}`))
         : undefined;
       if (cache && (await tryCache(() => cache.get("lastPass"))) === key)
         continue;
@@ -155,7 +155,9 @@ export async function runChecks(
   return diagnostics;
 }
 
-async function tryCache<T>(action: () => Promise<T>): Promise<T | undefined> {
+async function tryCache<T>(
+  action: () => T | Promise<T>,
+): Promise<T | undefined> {
   try {
     return await action();
   } catch {

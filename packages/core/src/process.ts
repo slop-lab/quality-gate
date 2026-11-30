@@ -15,6 +15,7 @@ export class NodeProcessProvider implements ProcessProvider {
           cwd: options.cwd,
           env: options.env ? { ...process.env, ...options.env } : process.env,
           timeout: options.timeoutMs,
+          killSignal: "SIGKILL",
           maxBuffer: 16 * 1024 * 1024,
           windowsHide: true,
         },

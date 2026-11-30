@@ -104,3 +104,26 @@ test("real staged paths are decoded without Git quoting and index directory exis
   assert.equal(await fs.exists("docs"), true);
   assert.equal(await fs.exists("missing"), false);
 });
+
+test("staged directory lookup treats names literally and excludes exact file matches", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-index-literal-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const { mkdir } = await import("node:fs/promises");
+  for (const directory of ["docs[1]", "docs1", "docs2"])
+    await mkdir(join(root, directory));
+  await writeFile(join(root, "docs[1]", "policy.md"), "literal");
+  await writeFile(join(root, "docs1", "other.md"), "other");
+  await writeFile(join(root, "docs2", "other.md"), "other");
+  await writeFile(join(root, "file.md"), "file");
+  await execFileAsync("git", ["init", "--quiet"], { cwd: root });
+  await execFileAsync("git", ["add", "."], { cwd: root });
+  const fs = new GitIndexFileSystemProvider(root);
+  assert.deepEqual(await fs.readDirectory("docs[1]"), [
+    { name: "policy.md", path: "docs[1]/policy.md", type: "file" },
+  ]);
+  assert.deepEqual(await fs.readDirectory("docs[1]/"), [
+    { name: "policy.md", path: "docs[1]/policy.md", type: "file" },
+  ]);
+  assert.equal(await fs.isDirectory("docs[2]"), false);
+  assert.equal(await fs.isDirectory("file.md"), false);
+});
