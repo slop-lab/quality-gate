@@ -27,6 +27,10 @@
       "words": ["speling", "qgcustomword", "forbiddenword"]
     },
     {
+      "filename": "packages/core/src/git.ts",
+      "words": ["pathspecs"]
+    },
+    {
       "filename": "packages/rules-files/src/markdown-characters.ts",
       "words": ["Bopo", "Hanb", "Hani", "Hira", "Hrkt", "Jpan", "Kore"]
     },
