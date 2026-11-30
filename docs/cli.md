@@ -201,8 +201,8 @@ manifests, lockfiles and build outputs that tests read. Use `cacheInputs: []`
 only for self-contained tests. Leave caching off for tests that depend on
 external state such as live services or time. QG does not infer dependencies
 from imports. Command checks, `qg check --full` and the pre-commit hook always
-run normally. Ignore `.local/cache/qg/` in Git. To discard a cached pass, use
-`qg cache clear --rule checks/<name>`.
+run normally. Add `/.local/` to the root `.gitignore`. To discard a cached pass,
+use `qg cache clear --rule checks/<name>`.
 
 ### Custom rule modules
 
@@ -398,9 +398,26 @@ rules. `.git`, `.local`, `.qg`, `node_modules`, and `dist` are excluded from
 document discovery.
 
 The recommended set also rejects extra table padding and redundant row numbers;
-see [Markdown table style](markdown-tables.md). Its
-`git/no-ignored-tracked-files` rule checks the complete index. Remove reported
+see [Markdown table style](markdown-tables.md).
+
+## Git ignore rules
+
+`git/no-ignored-tracked-files` checks the complete index. Remove reported
 files from the index, narrow the ignore, or configure `ignoredPaths`.
+
+`git/no-nested-gitignore-patterns` reports patterns that begin with two or more
+literal directory components before the target or first wildcard directory.
+For example, move `src/packages/*/node_modules` from the root `.gitignore` to
+`src/.gitignore` as `/packages/*/node_modules`. This keeps one literal directory
+component in the local pattern and preserves its relative scope. Shared patterns
+such as `node_modules/` or `**/cache/` and direct-child patterns like `/build/`
+can remain in the parent file.
+
+The rule reports each misplaced line in changed `.gitignore` files in a changed
+scan, using staged content for staged scans. Full scans also check unchanged
+`.gitignore` files, excluding `.git`, `.local`, `.qg`, `node_modules`, and `dist`
+directories. Moves are suggestions only: check precedence with other ignore
+patterns, especially negations, before moving a line.
 
 ## Suppressions
 

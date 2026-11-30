@@ -16,6 +16,7 @@ import {
 import {
   noIgnoredTrackedFilesRule,
   noLoneGitkeepRule,
+  noNestedGitignorePatternsRule,
   noTrackedLocalFilesRule,
 } from "@slop-lab/qg-rules-git";
 
@@ -23,6 +24,7 @@ import {
 export const recommendedRules: Rule[] = [
   noLoneGitkeepRule,
   noIgnoredTrackedFilesRule,
+  noNestedGitignorePatternsRule,
   noTrackedLocalFilesRule,
   ...fileRules,
   allowedFilenameRule,

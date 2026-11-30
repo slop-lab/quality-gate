@@ -4,7 +4,7 @@
 set used by the `qg` CLI. It contains language-independent Git and file rules.
 It has no runtime dependency on the JS or test rule packages. Markdown character,
 table-style and suppression-reason checks are enabled by default. Git checks
-also reject ignored files that remain tracked.
+also reject ignored files that remain tracked and misplaced nested ignore patterns.
 `source/valid-reference` checks local Markdown links in whole-line slash
 comments; custom source syntaxes can use the public extractor factory from the
 files rule package.
