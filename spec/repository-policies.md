@@ -19,7 +19,7 @@ Review pending. Evidence and open questions are in [the review inventory](review
 <!-- akb-spec:v1:repo-companion-files -->
 ## Required companion files
 
-The opt-in companion rule must require configured sibling files when a directory meets its trigger conditions. It must reject requirements outside the directory. Changed scans must consider deletions and rename origins, and staged scans must evaluate triggers and files from the index.
+`files/required-companions` must require literal sibling filenames when a directory matches its configured presence condition. It must reject empty filename lists, path separators, glob characters, and `.` or `..` requirements. Changed scans must consider deletion and rename origins. Staged scans must evaluate trigger and required files from the index. Report each missing path once even when multiple policies require it.
 <!-- /akb-spec:v1:repo-companion-files -->
 
 <!-- akb-spec:v1:git-lone-placeholder -->
@@ -55,7 +55,7 @@ The optional `package/allowed-name` rule must check package names in selected ro
 <!-- akb-spec:v1:js-type-check-directive -->
 ## JS type checking directive
 
-`js/require-ts-check` must require an effective `@ts-check` header in selected JS files. It must not accept an annotation in a string or a body comment. For staged scans it must inspect the indexed header rather than a working-tree correction.
+`js/require-ts-check` must inspect `.js`, `.jsx`, `.mjs`, and `.cjs` by default. It must use the last recognized leading line directive before code: `@ts-nocheck` cancels `@ts-check`. A shebang, blank lines, and license comments may precede a directive; a string, block comment, or comment after code cannot supply it. A staged scan must use indexed contents.
 <!-- /akb-spec:v1:js-type-check-directive -->
 
 <!-- akb-spec:v1:js-test-fixture-copy -->
@@ -73,7 +73,7 @@ The optional `package/allowed-name` rule must check package names in selected ro
 <!-- akb-spec:v1:js-pnpm-lockfile -->
 ## pnpm lockfile integrity
 
-`pnpm/lockfile-is-current` must compare the selected lockfile against pnpm's result from a temporary copy of the workspace inputs with lifecycle scripts disabled. In staged mode it must use snapshot manifests and lockfiles. Validation must not rewrite the project's lockfile.
+`pnpm/lockfile-is-current` must compare exact text against the lockfile emitted in a temporary copy of selected workspace inputs using `pnpm install --lockfile-only --ignore-scripts`. In changed mode, an old or new path for the root lockfile, workspace file, or any `package.json` must trigger validation. The original working-tree lockfile must not be rewritten.
 <!-- /akb-spec:v1:js-pnpm-lockfile -->
 
 <!-- akb-spec:v1:repo-public-package -->
@@ -85,5 +85,5 @@ The repository provider must check public package naming, version presence, publ
 <!-- akb-spec:v1:repo-build-cleanup -->
 ## Workspace build cleanup
 
-Repository build preparation must remove current and orphaned package build outputs while preserving source and package data. Workspace discovery must retain candidates with malformed manifests for validation but skip output-only remains of removed packages.
+Workspace build preparation must remove `dist` under current and former direct package directories, preserving source, manifests, other package data, and TypeScript build state.
 <!-- /akb-spec:v1:repo-build-cleanup -->

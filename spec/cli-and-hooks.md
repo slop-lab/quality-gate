@@ -7,13 +7,13 @@ Review pending. Evidence and open questions are in [the review inventory](review
 <!-- akb-spec:v1:cli-check-result -->
 ## Check command and result
 
-Running `qg` without a command must act as `qg check`. Check output must support human-readable and JSON formats. A check must exit 0 when there are no error diagnostics and 1 when there is at least one. An uncaught command or execution error must exit 2.
+Running `qg` without a command must act as `qg check`. A check must exit 0 when there are no error diagnostics and 1 when there is at least one. An uncaught command or execution error must exit 2.
 <!-- /akb-spec:v1:cli-check-result -->
 
 <!-- akb-spec:v1:scan-staged -->
 ## Staged scan
 
-In changed mode with staged selection, QG must obtain affected paths from the Git index diff and read rule inputs from the index, not from unstaged edits. The CLI selects staged inputs by default unless a selection flag changes them.
+For staged changed selection, the default Git provider must compute affected paths from the index diff and use the index for reads through the scan filesystem. The CLI selects staged inputs by default unless a selection flag changes them.
 <!-- /akb-spec:v1:scan-staged -->
 
 <!-- akb-spec:v1:scan-full -->
@@ -25,7 +25,7 @@ In changed mode with staged selection, QG must obtain affected paths from the Gi
 <!-- akb-spec:v1:scan-git-diff -->
 ## Git change selection
 
-The default Git change provider must use an index-to-working-tree diff for working-tree selection and a three-dot diff for ref selection. A rename record must include both paths and its similarity score; Git paths containing tabs, newlines, or Unicode must not be split or unquoted incorrectly.
+The default Git change provider must use an index-to-working-tree diff for working-tree selection, or a three-dot diff for ref selection. Its NUL-delimited output must preserve tabs, newlines, and Unicode in paths.
 <!-- /akb-spec:v1:scan-git-diff -->
 
 <!-- akb-spec:v1:cli-rule-catalog -->
@@ -55,5 +55,5 @@ Under the default `check` policy, CLI setup must report an absent or stale hook 
 <!-- akb-spec:v1:cli-daemon -->
 ## Project daemon lifecycle
 
-The optional daemon must serve rule checks through a project-specific local endpoint. Projects must be able to start and stop their daemons independently. A check must use local execution when no daemon response is available. Shared command and test checks must execute on the client side, not again in the daemon.
+The optional daemon must serve rule checks over a Unix socket under the project's `.local/cache/qg` directory or a project-specific named pipe on Windows. A check must use local execution when no daemon response is available, but surface a daemon-reported error without falling back. Shared checks must run on the client, not in the daemon.
 <!-- /akb-spec:v1:cli-daemon -->

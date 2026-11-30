@@ -7,37 +7,37 @@ Review pending. Evidence and open questions are in [the review inventory](review
 <!-- akb-spec:v1:config-root-and-nested -->
 ## Root and nested configuration
 
-The CLI must accept the default root YAML configuration or a selected config path. Nested QG YAML configurations must inherit and override rules within their directory, with relative patterns interpreted from that directory. Root-only settings such as checks, presets, module selection, and artifact settings must not be accepted in nested configs.
+Nested QG YAML configurations must inherit and override rules within their directory. Nested configs must reject `checks`, `hooks`, `scan`, `presets`, `ruleModules`, and `artifacts`; these are root-only settings.
 <!-- /akb-spec:v1:config-root-and-nested -->
 
 <!-- akb-spec:v1:config-path-overrides -->
 ## Rule settings and overrides
 
-QG must resolve rule enablement, severity, options, and optional message for the matching path. A matching override can enable a default-disabled rule. A directory override with `scope: self` must apply to that directory rather than to its descendants. A non-string diagnostic message must be rejected during config loading.
+QG must resolve enablement, severity, options, and optional message for the matching path. A matching override can enable a default-disabled rule. A non-string diagnostic message must be rejected during config loading.
 <!-- /akb-spec:v1:config-path-overrides -->
 
 <!-- akb-spec:v1:config-presets -->
 ## Recommended rules and optional presets
 
-The default recommendation set must be independent of optional JS and test packages. Explicit presets must load rules from project-installed packages; overlapping selections must not register the same rule twice. Missing preset packages or references to rules from unloaded presets must report installation guidance.
+The default recommendation set must be independent of optional JS and test packages. Explicit presets must load rules from project-installed packages and not register overlapping preset rules twice. A missing selected preset package must report installation guidance.
 <!-- /akb-spec:v1:config-presets -->
 
 <!-- akb-spec:v1:config-custom-modules -->
 ## Project rule module loading
 
-Root `ruleModules` entries must resolve project-relative modules and project-installed packages, including import-only and require-only exports. The CLI must accept rule collections and named or default providers. It must reject missing modules, invalid exports, and duplicate rule IDs. A configured module is executable project code, not just a declarative policy.
+Root `ruleModules` entries must resolve relative paths from the project root and accept absolute paths. Project packages must use import resolution first and retry with require resolution when the import entry is absent or unavailable through package exports. Module discovery executes project code; module load failure must identify the configured specifier.
 <!-- /akb-spec:v1:config-custom-modules -->
 
 <!-- akb-spec:v1:api-rule-provider -->
 ## Rule provider contract
 
-Core must be able to adapt a provider into rules and expose existing rules as a provider. Execution must carry the chosen scan and snapshot information, rule options, and host services including per-path resolution. Malformed provider metadata, duplicate IDs, and malformed execution results must fail instead of being accepted as valid diagnostics.
+Core must adapt providers into rules and expose existing rules as providers. An execution request must carry rule ID, root, mode, changed paths, staged selection, options, and severity separately from callable host services: filesystem, process, per-path configuration, cache, discovery, and artifacts.
 <!-- /akb-spec:v1:api-rule-provider -->
 
 <!-- akb-spec:v1:api-path-rules -->
 ## Custom path rule helper
 
-The path rule helper must support asynchronous policy callbacks, resolved path options, and filesystem discovery. In a changed scan it must check existing selected destinations and support reevaluating selected files when a configured shared input changes.
+In changed mode the path helper must check existing selected destinations once, in sorted order. If a configured shared input changes, it must reevaluate all selected files, with the same path filters as a full scan.
 <!-- /akb-spec:v1:api-path-rules -->
 
 <!-- akb-spec:v1:api-stdin-rule -->

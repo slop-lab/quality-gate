@@ -43,7 +43,7 @@ When enabled, `files/allowed-path` must match the entire project-relative path. 
 <!-- akb-spec:v1:docs-local-references -->
 ## Local document references
 
-`docs/valid-reference` must check local Markdown links, images, and reference links against the selected filesystem, resolving relative targets from their document. A separate slash-delimited mode must check matching file paths in prose. Target removals or renames must recheck otherwise unchanged documents even if their parsed occurrences are cached.
+`docs/valid-reference` must check local Markdown links, images, and reference links against the selected filesystem. A deletion or rename must recheck otherwise unchanged eligible documents even when their parsed occurrences are cached.
 <!-- /akb-spec:v1:docs-local-references -->
 
 <!-- akb-spec:v1:docs-source-references -->
@@ -55,13 +55,13 @@ When enabled, `files/allowed-path` must match the entire project-relative path. 
 <!-- akb-spec:v1:docs-directory-inventory -->
 ## Directory inventories
 
-When enabled, the directory Markdown policy must check required sections and single-line inventory entries against Git-visible paths, partitioned by the nearest inventory. Staged scans must use index paths and contents. Full working-tree scans must distinguish untracked entries, and renames must recheck the old inventory.
+When enabled, `docs/directory-md-policy` must partition Git-visible paths by the nearest inventory. Staged scans must use index paths and contents. A full worktree scan must include untracked paths not excluded by Git and omit worktree deletions. Changed scans must recheck owners at both ends of a rename. Paths without a nearer inventory require a root inventory unless ignored.
 <!-- /akb-spec:v1:docs-directory-inventory -->
 
 <!-- akb-spec:v1:docs-allowed-characters -->
 ## Document character policy
 
-`markdown/allowed-characters` must accept printable ASCII and ordinary Markdown whitespace by default and report forbidden characters with locations. Configured language tags and explicit allowances may extend the set without permitting unrelated punctuation or invisible characters.
+`markdown/allowed-characters` must accept ASCII from U+0020 through U+007E plus tab, CR, and LF. The language and script allowances extend this to matching letters, marks, and numbers except default ignorable code points; explicit characters are allowed directly. Invalid language tags or scripts must fail configuration. Each disallowed code point must report its UTF-16 span.
 <!-- /akb-spec:v1:docs-allowed-characters -->
 
 <!-- akb-spec:v1:docs-table-padding -->

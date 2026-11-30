@@ -7,7 +7,7 @@ Review pending. Evidence and open questions are in [the review inventory](review
 <!-- akb-spec:v1:api-quality-gate-runner -->
 ## Embedded quality gate runner
 
-`runQualityGate` must accept rules and configuration plus optional filesystem, change, process, and cache providers. It must return the resolved mode, change list, and diagnostics. Full scans must not ask the change provider for a change list.
+`runQualityGate` must return the resolved mode, change list, and diagnostics from the supplied rules and configuration. In full mode the change list must be empty and the change provider must not be called.
 <!-- /akb-spec:v1:api-quality-gate-runner -->
 
 <!-- akb-spec:v1:api-diagnostics -->
@@ -31,7 +31,7 @@ Rules using the recheck helper must evaluate all existing candidates in full mod
 <!-- akb-spec:v1:execution-discovery -->
 ## File presence discovery
 
-Rules may gate execution on the presence or absence of files. Nearby discovery must select the nearest matching marker using the scan filesystem, reject paths outside the project, and refresh its view between scans.
+Nearby discovery must select the nearest matching marker on the scan filesystem and reject search paths that escape the project root. It must not report directory entries as matching marker files.
 <!-- /akb-spec:v1:execution-discovery -->
 
 <!-- akb-spec:v1:data-generated-artifacts -->
@@ -43,13 +43,13 @@ Rules that exclude generated inputs must honor the shared registry of built-in p
 <!-- akb-spec:v1:data-rule-cache -->
 ## Persistent rule caches
 
-The JSON cache store must persist values across store instances and keep rule namespaces separate. Concurrent writes in one process must publish complete JSON. `qg cache clear --rule <rule-id>` must clear that rule's project-local cache without clearing other rule caches.
+The JSON cache store must persist JSON values by key across store instances and use a separate file for each ordinary rule namespace. A missing cache file must be treated as empty.
 <!-- /akb-spec:v1:data-rule-cache -->
 
 <!-- akb-spec:v1:data-plugin-fingerprints -->
 ## Plugin change tracking
 
-`pluginFingerprint` must depend on plugin identity, version, configuration, and order. It must reject incomplete and duplicate plugin identities. A source reference rule must invalidate cached occurrences when its extractor plugin set changes.
+`pluginFingerprint` must depend on plugin identity, version, configuration, and order. It must reject incomplete and duplicate plugin identities.
 <!-- /akb-spec:v1:data-plugin-fingerprints -->
 
 <!-- akb-spec:v1:execution-suppression -->
