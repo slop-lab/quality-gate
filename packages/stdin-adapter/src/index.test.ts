@@ -63,7 +63,7 @@ test("missing executables fail with the custom package's installation guidance",
     packageName: "project-validator",
     binaryName: "project-validator",
     files: ["**/*.txt"],
-    validateOptions() {},
+    validateOptions: () => undefined,
     args: () => [],
     diagnostics: () => [],
   });

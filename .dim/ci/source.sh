@@ -74,6 +74,9 @@ just --version
 python --version
 rustc --version
 cargo --version
-pnpm install --frozen-lockfile
+# Keep file-level Biome invocations from oversubscribing the runner.
+BIOME_THREADS=$(node -p 'Math.min(4, require("node:os").availableParallelism())')
+export BIOME_THREADS
+time pnpm install --frozen-lockfile
 node node_modules/@biomejs/biome/bin/biome --version
-just ci
+time just ci

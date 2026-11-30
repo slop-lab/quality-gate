@@ -44,9 +44,9 @@ git status --short
 `mise.toml` pins Node.js, pnpm, Just, and Biome. It also pins Python and Rust
 for the consumer example tests.
 Bootstrap installs from `pnpm-lock.yaml`, builds the packages, and installs this
-clone's QG pre-commit hook. `release-check` runs `qg check --full` for the full
-rule scan and shared checks, including the configured full Biome check,
-TypeScript build, and tests. It then previews all public npm workspaces.
+clone's QG pre-commit hook. `release-check` uses `just ci`: build once, run
+the full rule scan, Biome check, tests, and dependency audit in parallel,
+then preview all public npm workspaces.
 
 Repository rules also verify package release metadata and required companion
 files. See [repository checks](repository-checks.md) for the policies exercised

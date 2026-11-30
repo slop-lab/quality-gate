@@ -36,6 +36,7 @@ for (const [executable, ...args] of tasks[task]) {
   // All commands and arguments above are fixed, including the Windows shell form.
   const command = [executable, ...args].join(" ");
   const windows = process.platform === "win32";
+  const started = performance.now();
   const result = spawnSync(
     windows ? (process.env.ComSpec ?? "cmd.exe") : executable,
     windows ? ["/d", "/s", "/c", command] : args,
@@ -46,7 +47,13 @@ for (const [executable, ...args] of tasks[task]) {
       windowsHide: true,
     },
   );
-  if (result.status === 0 && !result.error) continue;
+  if (result.status === 0 && !result.error) {
+    if (task === "build" || task === "pack")
+      console.log(
+        `PASS ${command} (${((performance.now() - started) / 1000).toFixed(2)} s)`,
+      );
+    continue;
+  }
   process.stderr.write(`FAIL: ${command}\n`);
   if (result.stdout) process.stderr.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
@@ -56,4 +63,3 @@ for (const [executable, ...args] of tasks[task]) {
 }
 
 if (task === "format") console.log("OK");
-if (task === "pack") console.log("PASS");

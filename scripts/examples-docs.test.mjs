@@ -1,0 +1,106 @@
+// @ts-check
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { createFixture } from "@slop-lab/qg-rule-testing";
+
+const exec = promisify(execFile);
+const cli = fileURLToPath(
+  new URL("../packages/cli/dist/index.mjs", import.meta.url),
+);
+
+/** @param {URL} source @param {string[]} paths @param {import('node:test').TestContext} t */
+async function exampleFixture(source, paths, t) {
+  const files = await Promise.all(
+    paths.map(async (path) => [
+      path,
+      await readFile(new URL(path, source), "utf8"),
+    ]),
+  );
+  const fixture = await createFixture(Object.fromEntries(files));
+  t.after(() => fixture.cleanup());
+  const options = { cwd: fixture.root };
+  await exec("git", ["init", "--quiet"], options);
+  await exec("git", ["add", "--", ...paths], options);
+  return fixture;
+}
+
+test("directory example displays the requested role and rejects an unlisted path", async (t) => {
+  const source = new URL("../examples/directory-md/", import.meta.url);
+  const fixture = await exampleFixture(
+    source,
+    [
+      ".gitattributes",
+      "DIRECTORY.md",
+      "README.md",
+      "qg.config.yaml",
+      "show.mjs",
+    ],
+    t,
+  );
+  const cwd = fixture.root;
+  const show = fileURLToPath(new URL("show.mjs", source));
+  const { stdout } = await exec(
+    process.execPath,
+    [show, "--role", "implementation", "--details", "."],
+    { cwd },
+  );
+  assert.match(stdout, /^### Implementation$/m);
+  assert.match(stdout, /`show\.mjs`/);
+  assert.doesNotMatch(stdout, /^### Integration Review$/m);
+  const args = [cli, "check", "--full", "--rules-only"];
+  assert.equal((await exec(process.execPath, args, { cwd })).stdout, "PASS\n");
+  await fixture.write("unlisted.txt", "New file.\n");
+  await assert.rejects(exec(process.execPath, args, { cwd }), {
+    stdout: /List unlisted\.txt in DIRECTORY\.md/,
+  });
+});
+
+test("Markdown formatter outputs pass the same table policy as the original", async (t) => {
+  const source = new URL("../examples/markdown-formatters/", import.meta.url);
+  const fixture = await exampleFixture(
+    source,
+    [
+      ".gitattributes",
+      "README.md",
+      "qg.config.yaml",
+      "biome-format.json",
+      "table.md",
+    ],
+    t,
+  );
+  const cwd = fixture.root;
+  const args = [cli, "check", "--full", "--rules-only"];
+  const check = () => exec(process.execPath, args, { cwd });
+  const original = await fixture.read("table.md");
+  assert.equal((await check()).stdout, "PASS\n");
+  for (const command of [
+    [
+      "prettier/bin/prettier.cjs",
+      "--prose-wrap",
+      "preserve",
+      "--print-width",
+      "20",
+    ],
+    [
+      "@biomejs/biome/bin/biome",
+      "format",
+      "--config-path=biome-format.json",
+      "--line-width=20",
+    ],
+  ]) {
+    const [bin, ...flags] = command;
+    const executable = fileURLToPath(new URL(`node_modules/${bin}`, source));
+    await fixture.write("table.md", original);
+    await exec(
+      process.execPath,
+      [executable, ...flags, "--write", "table.md"],
+      { cwd },
+    );
+    assert.notEqual(await fixture.read("table.md"), original);
+    assert.equal((await check()).stdout, "PASS\n");
+  }
+});

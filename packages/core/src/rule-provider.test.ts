@@ -133,7 +133,7 @@ test("provider adapters reject malformed metadata, duplicate IDs, and malformed 
     getRules: () => [metadata],
     execute: async () => ({ diagnostics: [] }),
   };
-  for (const invalid of [null, {}, { getRules() {} }]) {
+  for (const invalid of [null, {}, { getRules: () => [] }]) {
     await assert.rejects(
       createRulesFromProvider(invalid as never),
       /implement getRules/,

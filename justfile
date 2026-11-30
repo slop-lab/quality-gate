@@ -18,7 +18,7 @@ test: build
   @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs packages/*/dist/**/*.test.js scripts/*.test.mjs
 
 test-examples: build
-  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs scripts/examples.test.mjs
+  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs scripts/examples*.test.mjs
 
 format:
   @node scripts/run-task.mjs format
@@ -26,10 +26,32 @@ format:
 qg *args: build
   @node {{qg_cli}} {{args}}
 
-# Full rule scan and the shared Biome/build/test checks.
-ci: build
-  @node {{qg_cli}} check --full
+# Build once before independent checks read the generated packages.
+ci: build && _verify _pack
 
-# Validate and preview all public npm packages without publishing.
-release-check: ci
+[parallel]
+_verify: _rules _biome _lint-content _package-tests _script-tests _audit
+
+_rules:
+  @node {{qg_cli}} check --full --rules-only
+
+_biome:
+  @node node_modules/@biomejs/biome/bin/biome check .
+
+
+_lint-content:
+  @pnpm run lint-content
+_package-tests:
+  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs packages/*/dist/**/*.test.js
+
+_script-tests:
+  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs scripts/*.test.mjs
+
+_pack:
   @node scripts/run-task.mjs pack
+
+_audit:
+  @pnpm audit
+
+# Run the same non-publishing gate used by Native DIM.
+release-check: ci

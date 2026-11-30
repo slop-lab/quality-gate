@@ -141,7 +141,7 @@ test("runner accepts embedding contributions, honors path opt-in, and keeps targ
 });
 
 test("runner filters generated diagnostics from an extension that omitted its early eligibility check", async () => {
-  const rule = fixtureRule("plugin/content", () => {});
+  const rule = fixtureRule("plugin/content", () => undefined);
   rule.check = async () => [
     {
       ruleId: rule.metadata.id,

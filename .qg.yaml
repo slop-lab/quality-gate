@@ -27,6 +27,7 @@ rules:
     options:
       configFile: cspell.json
       files: ["**/*.md", "packages/**/*.ts", "scripts/*.mjs", "tsdown.config.ts"]
+  docs/directory-md-policy: error
   docs/valid-reference: error
   files/allowed-name:
     severity: error

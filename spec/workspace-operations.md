@@ -37,13 +37,13 @@ The bundle configuration must build one Node 24 ESM entry and declarations per d
 <!-- akb-spec:v1:workspace-test-recipes -->
 ## Local test recipes
 
-`just test` must build first and run compiled package tests plus script tests with the packaged Node reporter. `just test-examples` must also build first but run only the example integration test script through the same reporter.
+`just test` must build first and run compiled package tests plus script tests with the packaged Node reporter. `just test-examples` must also build first but run only the example integration test scripts through the same reporter.
 <!-- /akb-spec:v1:workspace-test-recipes -->
 
 <!-- akb-spec:v1:workspace-release-preview -->
 ## Release preview order
 
-`just release-check` must run `just ci`, which builds and invokes a full QG scan including shared checks, before doing a dry-run pack. Neither recipe must invoke npm publish.
+`just release-check` must run `just ci`. The gate builds once, then runs a full rule scan, working-tree Biome validation, package and script tests, and a dependency audit in parallel. The npm dry-run pack must follow these checks because prepack writes build output. Neither recipe must invoke npm publish.
 <!-- /akb-spec:v1:workspace-release-preview -->
 
 <!-- akb-spec:v1:workspace-publish-stop -->

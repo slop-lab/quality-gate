@@ -13,6 +13,7 @@ checks use the working tree; staged rules use the index snapshot.
 | CSpell rule module | Spelling in documentation, source and repository scripts using project dictionaries. |
 | Filename/path rules | Kebab-case source names and TypeScript source under package `src` directories, matching the build layout. |
 | Companion requirements | Every workspace package includes its README, license and TypeScript project. |
+| Directory inventory | Root `DIRECTORY.md` covers Git-visible source not owned by a nearer inventory. |
 | Local rule provider | Package names follow directory names; license and Node.js engines match the root; internal dependencies use exact publishable versions and resolve to workspace manifests. |
 | Shared checks API | `@slop-lab/qg-check-runner` runs checks and loads the selected adapter. |
 | Shared command checks | Complete Biome validation, Markdown style, and package builds/type checks. |
@@ -45,18 +46,22 @@ CSpell's own configuration and dictionaries are loaded from the working tree.
 ## Tool selection
 
 Biome is the repository's formatter and linter, loaded through the independent
-`@slop-lab/qg-rules-biome` module. The stdin rule checks the
-staged snapshot; the shared `biome check` command performs complete working-tree
-validation. Prettier and ESLint adapters remain available to projects using
-those tools.
+`@slop-lab/qg-rules-biome` module. The stdin rule checks staged formatting;
+the shared `biome check` validates the working tree. Biome checks unused
+code, misused or floating promises, empty blocks, and import cycles.
+TypeScript checks missing returns and unintended switch fallthrough.
 External daemon execution remains optional; normal local rules use the same
 provider interface without requiring an extra service.
 
-`pnpm run lint-content` runs Markdownlint on `.md` and `.markdown` files in
-the working tree, excluding dependencies, build output, and local QG state.
-The same command runs as a shared check in the pre-commit hook and `just ci`.
-Configuration lives in `.markdownlint-cli2.yaml`; it allows long lines and
-keeps the other default style rules. CSpell still checks spelling separately.
+`pnpm run lint-content` checks Markdown in the working tree, excluding
+dependencies, build output, and local QG state. It runs in the pre-commit
+hook and `just ci`. `.markdownlint-cli2.yaml` allows long lines and keeps
+the other default style rules. CSpell checks spelling separately.
+
+The repository uses the checked-in QG source and locked workspace dependencies.
+The existing `files/max-lines` warning baseline contains two files:
+`docs/cli.md` and `packages/cli/src/hooks.test.ts`. The warnings remain visible
+in full scans; neither file has an exemption.
 
 ## Development commands
 
@@ -67,9 +72,12 @@ just qg check --full --rules-only
 just qg run-hook pre-commit
 just test
 just test-examples
+just ci
 just release-check
 ```
 
-`just qg` builds the CLI before running it. Full checks validate untouched
-files too. Package previews include all public packages. Successful checks
-print `PASS`, while failures retain their detailed diagnostics.
+`just qg` builds the CLI before running it. `just ci` builds once before running
+the full rule scan, Biome, Markdown lint, package and script tests, and dependency audit
+in parallel. The npm dry-run preview follows those checks because its prepack
+scripts write build output. `just release-check` runs the same gate. Package
+previews include all public packages, and never publish them.

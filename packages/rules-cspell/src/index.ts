@@ -50,8 +50,8 @@ export const cspellRule: Rule<CSpellRuleOptions> = {
       return checkFiles(context);
     });
     pending = result.then(
-      () => {},
-      () => {},
+      () => undefined,
+      () => undefined, // Release the queue without handling the caller's failure.
     );
     return result;
   },

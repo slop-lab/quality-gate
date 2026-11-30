@@ -7,3 +7,8 @@ preferWorkspacePackages: true
 
 allowBuilds:
   "@parcel/watcher": false
+
+# Remove these once upstream ranges accept the fixed majors.
+overrides:
+  'glob@>=9.0.0 <13.0.7': 13.0.7
+  'minimatch@>=7.0.0 <11.0.1': 11.0.1

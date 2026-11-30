@@ -7,16 +7,18 @@ export class NoopRuleCacheStore implements RuleCacheStore {
   forRule(): RuleCache {
     return noopCache;
   }
-  async clearRule(): Promise<void> {}
+  async clearRule(): Promise<void> {
+    return undefined;
+  }
 }
 
 const noopCache: RuleCache = {
   async get() {
     return undefined;
   },
-  async set() {},
-  async delete() {},
-  async clear() {},
+  set: async () => undefined,
+  delete: async () => undefined,
+  clear: async () => undefined,
 };
 
 export class JsonFileRuleCacheStore implements RuleCacheStore {
@@ -102,8 +104,8 @@ async function withCacheLock<T>(
   const previous = pendingOperations.get(path) ?? Promise.resolve();
   const operation = previous.then(action);
   const settled = operation.then(
-    () => {},
-    () => {},
+    () => undefined,
+    () => undefined, // A failed operation must not block the next one.
   );
   pendingOperations.set(path, settled);
   try {
