@@ -159,7 +159,7 @@ async function tryCache<T>(action: () => Promise<T>): Promise<T | undefined> {
   try {
     return await action();
   } catch {
-    // A missing, unreadable or unwritable cache must never prevent a test run.
+    // Cache access failures must never prevent a test run.
     return undefined;
   }
 }
