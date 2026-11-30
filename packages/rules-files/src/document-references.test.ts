@@ -152,6 +152,31 @@ test("suppression applies only to the immediately preceding occurrence", async (
   );
 });
 
+test("strict reference parsing tracks positions across comments and line endings", async (t) => {
+  const count = 8_000;
+  const fixture = await createFixture({
+    "docs/check.md":
+      "real/target\r\n".repeat(count) +
+      "<!-- hidden/target\r\n still/hidden --> see missing/target\r\n" +
+      "custom/suppressed <!-- ignore this -->\n" +
+      "custom/not-suppressed\n<!-- ignore this -->",
+    "real/target": "ok",
+  });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await runRule({
+    fixture,
+    rule: validDocumentReferenceRule,
+    options: { referenceStyle: "slash-delimited", suppression: "ignore this" },
+  });
+  assert.deepEqual(
+    diagnostics.map(({ line, column }) => [line, column]),
+    [
+      [count + 2, 23],
+      [count + 4, 1],
+    ],
+  );
+});
+
 test("changed mode checks only changed document paths", async (t) => {
   const fixture = await createFixture({
     "docs/a.md": "missing/one\n",

@@ -146,23 +146,41 @@ function parseOccurrences(
 ): ReferenceOccurrence[] {
   const occurrences: ReferenceOccurrence[] = [];
   const escaped = suppression.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const suppressionPattern = new RegExp(`^\\s*<!--\\s*${escaped}\\s*-->`);
+  const suppressionPattern = new RegExp(
+    `[^\\S\\n]*<!--[^\\S\\n]*${escaped}[^\\S\\n]*-->`,
+    "y",
+  );
+  let line = 1;
+  let lineStart = 0;
+  let nextLine = content.indexOf("\n");
+  let lastOpen = -1;
+  let lastClose = -1;
+  let nextOpen = content.indexOf("<!--");
+  let nextClose = content.indexOf("-->");
   for (const match of content.matchAll(referencePattern)) {
     const reference = match[0];
-    const offset = match.index ?? 0;
-    const preceding = content.slice(0, offset);
-    if (preceding.lastIndexOf("<!--") > preceding.lastIndexOf("-->")) continue;
-    const lineEnd = content.indexOf("\n", offset);
-    const tail = content.slice(
-      offset + reference.length,
-      lineEnd < 0 ? content.length : lineEnd,
-    );
-    if (suppressionPattern.test(tail)) continue;
-    occurrences.push({
-      reference,
-      line: preceding.split(/\r?\n/).length,
-      column: offset - Math.max(preceding.lastIndexOf("\n"), -1),
-    });
+    const offset = match.index;
+    while (nextOpen >= 0 && nextOpen + 4 <= offset) {
+      lastOpen = nextOpen;
+      nextOpen = content.indexOf("<!--", lastOpen + 1);
+    }
+    while (nextClose >= 0 && nextClose + 3 <= offset) {
+      lastClose = nextClose;
+      nextClose = content.indexOf("-->", lastClose + 1);
+    }
+    if (lastOpen > lastClose) continue;
+    while (nextLine >= 0 && nextLine < offset) {
+      line += 1;
+      lineStart = nextLine + 1;
+      nextLine = content.indexOf("\n", lineStart);
+    }
+    suppressionPattern.lastIndex = offset + reference.length;
+    if (
+      suppressionPattern.test(content) &&
+      (nextLine < 0 || suppressionPattern.lastIndex <= nextLine)
+    )
+      continue;
+    occurrences.push({ reference, line, column: offset - lineStart + 1 });
   }
   return occurrences;
 }
