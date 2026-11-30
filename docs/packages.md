@@ -17,6 +17,7 @@ roles. Individual rules and selections share their domain package.
 | `qg-stdin-adapter` | Snapshot stdin rule factory and command caching | core |
 | `qg-rules-git` | Git hygiene policies | core |
 | `qg-rules-files` | File layout, content/directory limits, Markdown policies and reference extractors | core, Markdown parser |
+| `qg-rules-akb` | Opt-in AKB managed Markdown and review inventory checks | core, Markdown parser |
 | `qg-rules-js` | JS/TS directives, fixture practices, package manifests and pnpm integrity | core, TypeScript parser |
 | `qg-rules-biome` | Biome stdin format adapter | core, stdin-adapter |
 | `qg-rules-prettier` | Prettier stdin check adapter | core, stdin-adapter |

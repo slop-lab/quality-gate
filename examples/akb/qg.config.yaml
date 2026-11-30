@@ -1,0 +1,7 @@
+hooks:
+  preCommit:
+    installation: off
+ruleModules:
+  - "../../packages/rules-akb/dist/index.mjs"
+rules:
+  akb/spec-documents: error

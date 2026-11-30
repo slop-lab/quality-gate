@@ -1,0 +1,26 @@
+[
+  {
+    "name": "prose, delimiter syntax, real comments, and a hard break",
+    "anchor": "requirements",
+    "markdown": "<!-- akb-spec:format:v1 -->\n# Unmanaged heading\n<!-- akb-spec:v1:requirements -->\n## Specification &amp; scope ##\n\nUse **stable** <!-- editorial note --> IDs\n\n<!-- one --> <!-- two -->\n\n> Keep café.\\\n> Then continue.\n<!-- /akb-spec:v1:requirements -->\n",
+    "equivalent": "<!-- akb-spec:format:v1 -->\r\n<!-- akb-spec:v1:requirements -->\r\nSpecification & scope\r\n---------------------\r\n\r\nUse    __stable__\r\nIDs\r\n\r\n> Keep café.  \r\n> Then continue.\r\n<!-- /akb-spec:v1:requirements -->",
+    "canonical": "[[\"heading\",2,[[\"text\",\"Specification & scope\"]]],[\"paragraph\",[[\"text\",\"Use \"],[\"strong\",[[\"text\",\"stable\"]]],[\"text\",\" IDs\"]]],[\"blockquote\",[[\"paragraph\",[[\"text\",\"Keep café.\"],[\"break\"],[\"text\",\"Then continue.\"]]]]]]",
+    "digest": "sha256:32f9f23cccae9044f57471bc4b993025337a1e2235a4e176fe232bb20eb1913b"
+  },
+  {
+    "name": "repeated references and first definition wins",
+    "anchor": "authority-links",
+    "markdown": "<!-- akb-spec:format:v1 -->\n<!-- akb-spec:v1:authority-links -->\n[doc][target id] [doc][TARGET  ID] ![diagram][picture]\n<!-- /akb-spec:v1:authority-links -->\n\n[TARGET ID]: </a?b=1&amp;c=2> 'Label'\n[target id]: /shadowed\n[picture]: /img\n",
+    "equivalent": "<!-- akb-spec:format:v1 -->\n<!-- akb-spec:v1:authority-links -->\n[doc](/a?b=1&c=2 \"Label\") [doc](</a?b=1&c=2> \"Label\") ![diagram](/img)\n<!-- /akb-spec:v1:authority-links -->\n",
+    "canonical": "[[\"paragraph\",[[\"link\",\"/a?b=1&c=2\",\"Label\",[[\"text\",\"doc\"]]],[\"text\",\" \"],[\"link\",\"/a?b=1&c=2\",\"Label\",[[\"text\",\"doc\"]]],[\"text\",\" \"],[\"image\",\"/img\",null,\"diagram\"]]]]",
+    "digest": "sha256:971df7d3f04654ea14096e48a334d7a8869f41b4b9fe181118e0681beb5c575d"
+  },
+  {
+    "name": "list nesting, ordered start, code, info strings, and literal spaces",
+    "anchor": "literal-forms",
+    "markdown": "<!-- akb-spec:format:v1 -->\n<!-- akb-spec:v1:literal-forms -->\n3. one\n   - nested\n4. two\n\n```ts demo  literal\nconst x = `A  B`;  \n// end\n```\n\n`a  b`\n<!-- /akb-spec:v1:literal-forms -->\n",
+    "equivalent": "<!-- akb-spec:format:v1 -->\n<!-- akb-spec:v1:literal-forms -->\n3) one\n   * nested\n1) two\n\n~~~~ts demo  literal\nconst x = `A  B`;  \n// end\n~~~~\n\n`` a  b ``\n<!-- /akb-spec:v1:literal-forms -->\n",
+    "canonical": "[[\"list\",true,3,false,[[\"item\",false,[[\"paragraph\",[[\"text\",\"one\"]]],[\"list\",false,null,false,[[\"item\",false,[[\"paragraph\",[[\"text\",\"nested\"]]]]]]]]],[\"item\",false,[[\"paragraph\",[[\"text\",\"two\"]]]]]]],[\"code\",\"ts\",\"demo  literal\",\"const x = `A  B`;  \\n// end\"],[\"paragraph\",[[\"inlineCode\",\"a  b\"]]]]",
+    "digest": "sha256:0b41fd7c496d9492cb248bdb0808db0f97ef5a61890dd171947c08278a40a717"
+  }
+]

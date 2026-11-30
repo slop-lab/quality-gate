@@ -17,6 +17,7 @@
       "@slop-lab/qg": ["packages/cli/src/index.ts"],
       "@slop-lab/qg-core": ["packages/core/src/index.ts"],
       "@slop-lab/qg-stdin-adapter": ["packages/stdin-adapter/src/index.ts"],
+      "@slop-lab/qg-rules-akb": ["packages/rules-akb/src/index.ts"],
       "@slop-lab/qg-rules-biome": ["packages/rules-biome/src/index.ts"],
       "@slop-lab/qg-rules-cspell": ["packages/rules-cspell/src/index.ts"],
       "@slop-lab/qg-rules-eslint": ["packages/rules-eslint/src/index.ts"],

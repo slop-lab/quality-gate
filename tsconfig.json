@@ -29,6 +29,9 @@
       "path": "packages/stdin-adapter"
     },
     {
+      "path": "packages/rules-akb"
+    },
+    {
       "path": "packages/rules-biome"
     },
     {
