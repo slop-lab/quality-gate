@@ -57,6 +57,9 @@ checks:
   biome-check:
     run: node node_modules/@biomejs/biome/bin/biome check .
     message: "Biome 검사에 실패했습니다. pnpm exec biome check .로 확인하세요."
+  lint-content:
+    run: pnpm run lint-content
+    message: "Markdown 검사에 실패했습니다. pnpm run lint-content로 확인하세요."
   build:
     run: node scripts/run-task.mjs build
     message: "빌드·타입 검사를 통과해야 합니다. just build로 확인하세요."

@@ -6,9 +6,13 @@
   "workspaces": [
     "packages/*"
   ],
+  "scripts": {
+    "lint-content": "markdownlint-cli2"
+  },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@types/node": "^24.0.0",
+    "markdownlint-cli2": "0.24.2",
     "tsdown": "0.23.1",
     "typescript": "^5.8.0",
     "@slop-lab/qg-rules-cspell": "0.1.0",

@@ -151,14 +151,14 @@ metadata policies; see [repository checks](docs/repository-checks.md).
 
 `just bootstrap` also installs the QG pre-commit hook for this clone. For an
 existing checkout, run `just qg hooks install`. The repository enables staged Biome formatting through
-QG and runs full Biome checks, the build, TypeScript checks, and tests through
-top-level `checks`.
+QG and runs full Biome checks, Markdown style checks, builds, TypeScript checks,
+and tests through top-level `checks`.
 Use `just qg run-hook pre-commit` to run the complete hook manually,
 `just qg check --full` or `just ci` for full rules and shared checks.
 Use `just qg check --full --rules-only` for a full rule scan alone.
 Full Biome lint/assist checks run through the shared command checks; the
-staged Biome rule checks formatting. `just ci` uses those same QG commands,
-including the shared build/test steps, instead of separate lint/check aliases.
+staged Biome rule checks formatting. `just ci` runs the same shared checks.
+Run `pnpm run lint-content` to check Markdown style alone.
 
 `just qg ...` builds before running the CLI. Successful builds are silent;
 failed builds display the compiler/bundler output and stop the command.

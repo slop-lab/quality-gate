@@ -15,7 +15,7 @@ checks use the working tree; staged rules use the index snapshot.
 | Companion requirements | Every workspace package includes its README, license and TypeScript project. |
 | Local rule provider | Package names follow directory names; license and Node.js engines match the root; internal dependencies use exact publishable versions and resolve to workspace manifests. |
 | Shared checks API | `@slop-lab/qg-check-runner` runs checks and loads the selected adapter. |
-| Shared command checks | Complete Biome validation and package builds/type checks. |
+| Shared command checks | Complete Biome validation, Markdown style, and package builds/type checks. |
 | Node test adapter | Compiled package tests and repository script tests, with concise failure output. |
 | Adapter examples | Real CLI and pre-commit checks exercise each example in an isolated Git repository. |
 
@@ -48,9 +48,15 @@ Biome is the repository's formatter and linter, loaded through the independent
 `@slop-lab/qg-rules-biome` module. The stdin rule checks the
 staged snapshot; the shared `biome check` command performs complete working-tree
 validation. Prettier and ESLint adapters remain available to projects using
-those tools. This repository does not install redundant formatter/linter tools.
+those tools.
 External daemon execution remains optional; normal local rules use the same
 provider interface without requiring an extra service.
+
+`pnpm run lint-content` runs Markdownlint on `.md` and `.markdown` files in
+the working tree, excluding dependencies, build output, and local QG state.
+The same command runs as a shared check in the pre-commit hook and `just ci`.
+Configuration lives in `.markdownlint-cli2.yaml`; it allows long lines and
+keeps the other default style rules. CSpell still checks spelling separately.
 
 ## Development commands
 

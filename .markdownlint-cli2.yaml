@@ -1,0 +1,9 @@
+globs:
+  - "**/*.{md,markdown}"
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - ".local/**"
+config:
+  # Allow long links, tables, and specification paragraphs.
+  MD013: false
