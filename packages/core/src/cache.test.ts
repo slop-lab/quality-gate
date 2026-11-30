@@ -50,3 +50,17 @@ test("concurrent cache writers publish complete JSON without sharing temporary f
       index,
     );
 });
+
+test("cache namespaces remain distinct when their IDs have the same sanitized spelling", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-cache-namespaces-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const store = new JsonFileRuleCacheStore(root);
+  const first = store.forRule("docs/name__extra");
+  const second = store.forRule("docs__name/extra");
+  await first.set("path", "first");
+  await second.set("path", "second");
+  assert.equal(await store.forRule("docs/name__extra").get("path"), "first");
+  await store.clearRule("docs__name/extra");
+  assert.equal(await store.forRule("docs/name__extra").get("path"), "first");
+  assert.equal(await store.forRule("docs__name/extra").get("path"), undefined);
+});

@@ -167,12 +167,13 @@ socket file is only present on platforms using Unix-domain sockets):
     qg/
       daemon.sock
       rules/
-        <sanitized-rule-id>.json
+        <rule-id-digest>.json
 ```
 
 Global cache entries are allowed only for immutable package artifacts, such as downloaded plugin metadata or compiled plugin bundles. Rule diagnostics, parsed project state, and external tool output must be workspace-scoped.
 
-For example, `docs/valid-reference` is stored in `docs__valid-reference.json`.
+The file name is the SHA-256 digest of the JSON-encoded rule ID. Files from
+the older name mapping are not reused; the next scan rebuilds the cache.
 Emergency recovery uses `qg cache clear --rule <rule-id>`.
 
 Watch mode may update caches incrementally, but correctness must not depend on file watching. A scan after missed filesystem events must still become correct by validating hashes and metadata.

@@ -23,11 +23,14 @@ export class JsonFileRuleCacheStore implements RuleCacheStore {
   constructor(private readonly directory: string) {}
   forRule(ruleId: string): RuleCache {
     return new JsonFileRuleCache(
-      join(this.directory, `${safeName(ruleId)}.json`),
+      join(this.directory, `${cacheKey(JSON.stringify(ruleId))}.json`),
     );
   }
   async clearRule(ruleId: string): Promise<void> {
-    const path = join(this.directory, `${safeName(ruleId)}.json`);
+    const path = join(
+      this.directory,
+      `${cacheKey(JSON.stringify(ruleId))}.json`,
+    );
     await withCacheLock(path, () => rm(path, { force: true }));
   }
 }
@@ -114,8 +117,4 @@ export function cacheKey(...values: Array<string | Uint8Array>): string {
   const hash = createHash("sha256");
   for (const value of values) hash.update(value);
   return hash.digest("hex");
-}
-
-function safeName(ruleId: string): string {
-  return ruleId.replaceAll("/", "__").replace(/[^\w.-]/g, "_");
 }
