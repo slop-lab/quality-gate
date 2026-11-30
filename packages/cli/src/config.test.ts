@@ -302,6 +302,7 @@ test("node-test hook configuration accepts file globs and rejects conflicting or
     name: "tests",
     type: "node-test",
     files: ["test/**/*.test.mjs"],
+    cacheInputs: ["src/**/*.mjs", "package.json"],
     timeoutMs: 1000,
     message: "Fix tests",
   };
@@ -320,6 +321,10 @@ test("node-test hook configuration accepts file globs and rejects conflicting or
     { ...check, files: "test.js" },
     { ...check, command: "node" },
     { ...check, args: [] },
+    { ...check, cacheInputs: "src/**/*.mjs" },
+    { ...check, cacheInputs: ["../outside/**"] },
+    { ...check, cacheInputs: [""] },
+    { name: "command", command: "node", cacheInputs: [] },
     { name: "command", command: "node", files: ["test.js"] },
   ]) {
     await write(

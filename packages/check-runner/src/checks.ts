@@ -8,12 +8,18 @@ import {
   NodeProcessProvider,
   type ProcessExecOptions,
   type ProcessProvider,
+  type RuleCacheStore,
 } from "@slop-lab/qg-core";
 
 type CheckCommand = Pick<ProcessExecOptions, "command" | "args" | "env">;
 type TestCheck = Exclude<CheckConfig, { type?: "command" }>;
 interface CheckAdapter {
   createCommand: (cwd: string, check: TestCheck) => CheckCommand;
+  getCacheKey?: (
+    root: string,
+    check: TestCheck,
+    invocation: ProcessExecOptions,
+  ) => Promise<string | undefined>;
   getArtifactDirectories?: (
     cwd: string,
     check: TestCheck,
@@ -82,6 +88,7 @@ export async function runChecks(
   root: string,
   checks: CheckConfig[],
   process: ProcessProvider = new NodeProcessProvider(),
+  cacheStore?: RuleCacheStore,
 ): Promise<Diagnostic[]> {
   const diagnostics: Diagnostic[] = [];
   for (const check of checks) {
@@ -94,14 +101,34 @@ export async function runChecks(
     let invocation: CheckCommand | undefined;
     try {
       const cwd = check.cwd === undefined ? root : resolve(root, check.cwd);
-      invocation =
-        "command" in check
-          ? { command: check.command, args: check.args ?? [] }
-          : (await loadAdapter(cwd, check.type)).createCommand(cwd, check);
+      const timeoutMs = check.timeoutMs ?? 120_000;
+      let fingerprint: (() => Promise<string | undefined>) | undefined;
+      if ("command" in check) {
+        invocation = { command: check.command, args: check.args ?? [] };
+      } else {
+        const { createCommand, getCacheKey } = await loadAdapter(
+          cwd,
+          check.type,
+        );
+        invocation = createCommand(cwd, check);
+        if (cacheStore && getCacheKey) {
+          const command = invocation;
+          fingerprint = () =>
+            tryCache(() =>
+              getCacheKey(root, check, { ...command, cwd, timeoutMs }),
+            );
+        }
+      }
+      const key = fingerprint && (await fingerprint());
+      const cache = key
+        ? cacheStore?.forRule(`checks/${check.name}`)
+        : undefined;
+      if (cache && (await tryCache(() => cache.get("lastPass"))) === key)
+        continue;
       const result = await process.exec({
         ...invocation,
         cwd,
-        timeoutMs: check.timeoutMs ?? 120_000,
+        timeoutMs,
       });
       if (result.exitCode !== 0) {
         diagnostics.push({
@@ -111,6 +138,8 @@ export async function runChecks(
             ...result,
           },
         });
+      } else if (cache && key && key === (await fingerprint?.())) {
+        await tryCache(() => cache.set("lastPass", key));
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
@@ -124,4 +153,13 @@ export async function runChecks(
     }
   }
   return diagnostics;
+}
+
+async function tryCache<T>(action: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await action();
+  } catch {
+    // A missing, unreadable or unwritable cache must never prevent a test run.
+    return undefined;
+  }
 }

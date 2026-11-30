@@ -473,6 +473,88 @@ test("shared external and node-test checks run on qg, check and hooks, with a ru
   );
 });
 
+test("changed checks reuse only successful Node suites with unchanged working-tree inputs", async (t) => {
+  const { root } = await repository(t);
+  await linkNodeTestAdapter(root);
+  const suites = ["alpha", "beta"];
+  const path = (name: string) => join(root, name);
+  const run = (...args: string[]) =>
+    exec(process.execPath, [cli, ...args], { cwd: root });
+  await writeFile(
+    path(".qg.yaml"),
+    JSON.stringify({
+      rules: Object.fromEntries(
+        recommendedRules.map((rule) => [rule.metadata.id, "off"]),
+      ),
+      checks: suites.map((name) => ({
+        name,
+        type: "node-test",
+        cwd: name,
+        files: ["*.test.mjs"],
+        cacheInputs: [`${name}/*.txt`, "shared.json"],
+      })),
+      hooks: { preCommit: { installation: "off" } },
+    }),
+  );
+  await writeFile(path("shared.json"), "{}");
+  for (const name of suites) {
+    await mkdir(path(name));
+    await writeFile(path(`${name}/input.txt`), "pass");
+    await writeFile(
+      path(`${name}/suite.test.mjs`),
+      `import { appendFileSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+test('suite', () => {
+  appendFileSync('../runs', '${name}\\n');
+  if (readFileSync('input.txt', 'utf8') === 'fail') throw new Error('input failure');
+});`,
+    );
+  }
+  const expectRuns = async (expected: string) => {
+    assert.equal(await readFile(path("runs"), "utf8"), expected);
+    await writeFile(path("runs"), "");
+  };
+
+  for (const expected of ["alpha\nbeta\n", ""]) {
+    assert.equal((await run("check")).stdout, "PASS\n");
+    await expectRuns(expected);
+  }
+  await writeFile(path("alpha/input.txt"), "edit");
+  await run("check");
+  await expectRuns("alpha\n");
+  await writeFile(path("alpha/extra.txt"), "new input");
+  await run("check");
+  await expectRuns("alpha\n");
+  await rm(path("alpha/extra.txt"));
+  await run("check");
+  await expectRuns("alpha\n");
+  const alphaTest = path("alpha/suite.test.mjs");
+  await writeFile(alphaTest, `${await readFile(alphaTest, "utf8")}\n// edit`);
+  await run("check");
+  await expectRuns("alpha\n");
+
+  await writeFile(path("beta/input.txt"), "fail");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await assert.rejects(run("check", "--format", "json"), {
+      code: 1,
+      stdout: /input failure/,
+    });
+    await expectRuns("beta\n");
+  }
+  await writeFile(path("beta/input.txt"), "pass");
+  await writeFile(path("shared.json"), '{"changed":true}');
+  await run("check");
+  await expectRuns("alpha\nbeta\n");
+  await run("check", "--full");
+  await expectRuns("alpha\nbeta\n");
+  await run("run-hook", "pre-commit");
+  await expectRuns("alpha\nbeta\n");
+
+  await run("cache", "clear", "--rule", "checks/alpha");
+  await run("check");
+  await expectRuns("alpha\n");
+});
+
 async function linkNodeTestAdapter(root: string): Promise<void> {
   const manifest = createRequire(import.meta.url).resolve(
     "@slop-lab/qg-check-node-test/package.json",

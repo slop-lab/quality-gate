@@ -110,7 +110,7 @@ require their corresponding package.
 
 | Type | Project dependency | Options |
 | --- | --- | --- |
-| `node-test` | `@slop-lab/qg-check-node-test` | Required `files` paths or globs. |
+| `node-test` | `@slop-lab/qg-check-node-test` | Required `files` paths or globs; optional `cacheInputs` for incremental checks. |
 | `unittest` | `@slop-lab/qg-check-unittest` | Optional `python`, `startDirectory`, `pattern`, and `topLevelDirectory`. |
 | `jest` | `@slop-lab/qg-check-jest` | Uses the installed `jest` package in CI mode. Optional `args` are Jest flags. |
 | `vitest` | `@slop-lab/qg-check-vitest` | Runs the installed `vitest` package once. Optional `args` follow `run`. |
@@ -132,7 +132,7 @@ assist validation: its stdin `check`/`lint` protocol does not provide reliable
 pass/fail diagnostics. The working-tree check includes unstaged changes.
 
 Any rule error, command failure, missing command, or timeout blocks the commit.
-All configured checks run even if another check fails. Failure output and
+Checks are evaluated even if another check fails. Failure output and
 configured recovery messages appear in text output; JSON output includes
 command details and stdout/stderr in diagnostic metadata. Both `qg` and
 `qg check` (including `--staged` and `--full`) run shared checks after rules.
@@ -173,6 +173,36 @@ This disables automatic hook setup only. `qg run-hook pre-commit` still
 runs staged rules and all configured additional checks. The setting is allowed
 only in the root configuration and applies equally to implicit `qg`, explicit
 `qg check`, and other operational CLI commands, including daemon clients.
+
+### Incremental Node tests
+
+Use a named `node-test` check for each independently runnable suite. Set
+`cacheInputs` to opt in and declare the suite's additional dependencies:
+
+```yaml
+checks:
+  web-tests:
+    type: node-test
+    cwd: apps/web
+    files: ["test/**/*.test.mjs"]
+    cacheInputs: ["apps/web/src/**/*", "apps/web/test/fixtures/**/*", "apps/web/package.json", "pnpm-lock.yaml"]
+```
+
+`files` is relative to `cwd`; `cacheInputs` is relative to the project root.
+During changed scans, QG skips a suite only if it previously passed and its
+selected test files, declared inputs, Node runtime and environment are unchanged.
+This uses working-tree contents, including untracked files matched by the globs,
+not the Git diff used for rules. Failures and timeouts are never cached. An
+unmatched input glob disables caching for that run; unmatched test globs still
+fail the check.
+
+Declare all inputs that can affect the suite, including shared code, fixtures,
+manifests, lockfiles and build outputs that tests read. Use `cacheInputs: []`
+only for self-contained tests. Leave caching off for tests that depend on
+external state such as live services or time. QG does not infer dependencies
+from imports. Command checks, `qg check --full` and the pre-commit hook always
+run normally. Ignore `.local/cache/qg/` in Git. To discard a cached pass, use
+`qg cache clear --rule checks/<name>`.
 
 ### Custom rule modules
 

@@ -73,12 +73,19 @@ async function main(argv: string[]): Promise<number> {
     (await executeCheck(options, undefined, generatedArtifacts));
   if (!options.rulesOnly) {
     result.diagnostics.push(
-      ...(await runChecks(options.root, [
-        ...(config?.checks ?? []),
-        ...(options.command === "run-hook"
-          ? (config?.hooks?.preCommit?.checks ?? [])
-          : []),
-      ])),
+      ...(await runChecks(
+        options.root,
+        [
+          ...(config?.checks ?? []),
+          ...(options.command === "run-hook"
+            ? (config?.hooks?.preCommit?.checks ?? [])
+            : []),
+        ],
+        undefined,
+        result.mode === "changed" && options.command === "check"
+          ? new JsonFileRuleCacheStore(joinCache(options.root))
+          : undefined,
+      )),
     );
   }
   printResult(result, options.format);

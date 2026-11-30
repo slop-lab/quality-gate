@@ -16,12 +16,15 @@ const result = await runQualityGate({ root, rules, config, mode: "full" });
 result.diagnostics.push(...await runChecks(root, checks));
 ```
 
-`runChecks(root, checks, processProvider?)` returns diagnostics without printing
-or exiting. It preserves check order and captures every failure, including
-missing dependencies, nonzero exits, and timeouts. Diagnostics use
+`runChecks(root, checks, processProvider?, cacheStore?)` returns diagnostics
+without printing or exiting. It preserves check order and captures failures,
+including missing dependencies, nonzero exits, and timeouts. Diagnostics use
 `checks/<name>` IDs with execution details in metadata. All checks support
 `timeoutMs` and a recovery `message`. A custom `ProcessProvider` can inject
 execution for tests.
+
+Pass a `RuleCacheStore` to reuse successful `node-test` checks that opt in via
+`cacheInputs`. Omit it to run checks unconditionally.
 
 Install test adapters in the project passed as `root`. The runner resolves
 `@slop-lab/qg-check-<type>` for each selected check from its `cwd`, which defaults

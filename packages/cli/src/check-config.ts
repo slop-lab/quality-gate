@@ -50,7 +50,7 @@ function normalizeCheck(
     ...(object.message === undefined ? {} : { message: object.message }),
     ...(object.timeoutMs === undefined ? {} : { timeoutMs: object.timeoutMs }),
   };
-  const { type, run, command, args, files } = object;
+  const { type, run, command, args, files, cacheInputs } = object;
   const unittestOptionNames = [
     "python",
     "startDirectory",
@@ -71,6 +71,8 @@ function normalizeCheck(
   }
   if (type !== "node-test" && files !== undefined)
     throw new Error(`${label}.files is only supported for node-test`);
+  if (type !== "node-test" && cacheInputs !== undefined)
+    throw new Error(`${label}.cacheInputs is only supported for node-test`);
   if (
     (type === "node-test" || type === "unittest") &&
     (run !== undefined || command !== undefined || args !== undefined)
@@ -82,7 +84,26 @@ function normalizeCheck(
       throw new Error(
         `${label}.files must contain non-empty test paths or globs`,
       );
-    return { ...common, type, files: patterns };
+    const inputs =
+      cacheInputs === undefined
+        ? undefined
+        : requireStrings(cacheInputs, `${label}.cacheInputs`);
+    if (
+      inputs?.some(
+        (input) =>
+          !input.trim() ||
+          input.startsWith("/") ||
+          /[\\:\0]/.test(input) ||
+          input.split("/").includes(".."),
+      )
+    )
+      throw new Error(`${label}.cacheInputs must use project-relative globs`);
+    return {
+      ...common,
+      type,
+      files: patterns,
+      ...(inputs === undefined ? {} : { cacheInputs: inputs }),
+    };
   }
   if (type === "unittest") return { ...common, type, ...unittestOptions };
   if (type === "jest" || type === "cargo" || type === "vitest") {

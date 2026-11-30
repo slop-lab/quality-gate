@@ -234,7 +234,12 @@ export type CheckConfig = {
   message?: string;
 } & (
   | { type?: "command"; command: string; args?: string[] }
-  | { type: "node-test"; files: string[] }
+  | {
+      type: "node-test";
+      files: string[];
+      /** Project-relative input globs. Presence opts into caching test passes. */
+      cacheInputs?: string[];
+    }
   | { type: "jest"; args?: string[] }
   | { type: "vitest"; args?: string[] }
   | { type: "cargo"; args?: string[] }
