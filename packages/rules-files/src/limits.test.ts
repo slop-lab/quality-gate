@@ -221,3 +221,20 @@ test("staged line thresholds inspect index contents and generated inputs stay ex
     [["source.txt", "error"]],
   );
 });
+
+test("line length reports every violation in a large file in source order", async (t) => {
+  const count = 150_000;
+  const fixture = await createFixture({ "large.txt": "xx\n".repeat(count) });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await runRule({
+    fixture,
+    rule: maxLineLengthRule,
+    options: { limit: 1 },
+  });
+  assert.equal(diagnostics.length, count);
+  assert.ok(
+    diagnostics.every(
+      (item, index) => item.line === index + 1 && item.column === 2,
+    ),
+  );
+});

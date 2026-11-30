@@ -173,11 +173,12 @@ async function checkFiles(
     )
       continue;
     if (!(await context.fs.isFile(path))) continue;
-    diagnostics.push(
-      ...(await check(path, await context.fs.readFileBytes(path), options)).map(
-        (item) => ({ ...item, ruleId }),
-      ),
-    );
+    for (const item of await check(
+      path,
+      await context.fs.readFileBytes(path),
+      options,
+    ))
+      diagnostics.push({ ...item, ruleId });
   }
   return diagnostics;
 }

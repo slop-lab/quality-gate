@@ -92,6 +92,27 @@ test("reports malformed JSON and non-object manifests", async (t) => {
   assert.match(result.diagnostics[0]?.message ?? "", /not valid JSON/);
 });
 
+test("a manifest read failure is not misreported as malformed JSON", async (t) => {
+  const fixture = await createFixture({
+    "package.json": manifest("@slop-lab/qg"),
+  });
+  t.after(() => fixture.cleanup());
+  const failure = new Error("Manifest became unreadable");
+  t.mock.method(fixture.fs, "readFile", async () => {
+    throw failure;
+  });
+  await assert.rejects(
+    runQualityGate({
+      root: fixture.root,
+      rules: [allowedPackageNameRule],
+      config: policy,
+      mode: "full",
+      fs: fixture.fs,
+    }),
+    (error) => error === failure,
+  );
+});
+
 test("changed scans check destination manifests and skip deletions and other files", async (t) => {
   const result = await check(
     t,

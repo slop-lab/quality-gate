@@ -147,3 +147,21 @@ test("allows canonical tables and ignores table-like fenced code", async (t) => 
   ])
     assert.deepEqual((await runRule({ fixture, rule })).diagnostics, []);
 });
+
+test("large Markdown tables retain all misplaced padding diagnostics", async (t) => {
+  const count = 150_000;
+  const fixture = await createFixture({
+    "README.md": `| Name | Value |\n| --- | --- |\n${"|  a | b |\n".repeat(count)}`,
+  });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await runRule({
+    fixture,
+    rule: noExtraTableCellWhitespaceRule,
+  });
+  assert.equal(diagnostics.length, count);
+  assert.ok(
+    diagnostics.every(
+      (item, index) => item.line === index + 3 && item.column === 3,
+    ),
+  );
+});

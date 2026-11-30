@@ -61,9 +61,10 @@ export const allowedPackageNameRule: Rule<AllowedPackageNameOptions> = {
           );
         }
       });
+      const text = await context.fs.readFile(path);
       let manifest: unknown;
       try {
-        manifest = JSON.parse(await context.fs.readFile(path));
+        manifest = JSON.parse(text);
       } catch {
         diagnostics.push({
           ruleId: allowedPackageNameRule.metadata.id,

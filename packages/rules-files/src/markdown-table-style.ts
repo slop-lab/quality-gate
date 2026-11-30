@@ -189,13 +189,12 @@ async function checkMarkdownTables(
       !(await context.fs.isFile(path))
     )
       continue;
-    diagnostics.push(
-      ...inspect(
-        markdownTables(await context.fs.readFile(path)),
-        path,
-        resolved.severity,
-      ),
-    );
+    for (const diagnostic of inspect(
+      markdownTables(await context.fs.readFile(path)),
+      path,
+      resolved.severity,
+    ))
+      diagnostics.push(diagnostic);
   }
   return diagnostics;
 }
