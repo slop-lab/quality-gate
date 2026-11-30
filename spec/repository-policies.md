@@ -25,7 +25,7 @@ Review pending. Evidence and open questions are in [the review inventory](review
 <!-- akb-spec:v1:git-lone-placeholder -->
 ## Lone Git placeholders
 
-`gitkeep/no-lone-gitkeep` must report a directory whose only file is `.gitkeep` and not report a directory with a real file. Affected directories include both parents of a rename.
+`gitkeep/no-lone-gitkeep` must report a directory containing only the placeholder entry and must not report a directory containing a real file. Affected directories include both parents of a rename.
 <!-- /akb-spec:v1:git-lone-placeholder -->
 
 <!-- akb-spec:v1:git-ignored-tracked -->
@@ -61,7 +61,7 @@ The optional `package/allowed-name` rule must check package names in selected ro
 <!-- akb-spec:v1:js-test-fixture-copy -->
 ## Broad test fixture copies
 
-`test/no-directory-fixture-copy` must report supported directory-copy calls in selected JS and TypeScript tests while ignoring comments, strings, and focused inline fixtures. The check must recognize supported aliased and namespace imports.
+`test/no-directory-fixture-copy` must report calls to `createFixtureFromDirectory` in selected tests, including named aliases imported from the fixture package and namespace calls. It must ignore comments, plain strings, and focused inline fixtures. Calls inside a template expression remain code and must be checked.
 <!-- /akb-spec:v1:js-test-fixture-copy -->
 
 <!-- akb-spec:v1:js-competing-lockfile -->
@@ -79,7 +79,7 @@ The optional `package/allowed-name` rule must check package names in selected ro
 <!-- akb-spec:v1:repo-public-package -->
 ## Public workspace package metadata
 
-The repository provider must check public package naming, version presence, public access, and license and Node engine alignment with the root manifest. Internal dependencies must use exact versions and refer to matching workspace manifests, but their versions need not match the current workspace package versions. A relevant manifest change must recheck otherwise unchanged dependent manifests.
+The repository provider must require each selected manifest to have the configured package name, a nonempty version string, and public package access. The CLI package uses the base prefix; other packages append their directory name. The manifest's license and Node engine requirement must match the root manifest.
 <!-- /akb-spec:v1:repo-public-package -->
 
 <!-- akb-spec:v1:repo-build-cleanup -->

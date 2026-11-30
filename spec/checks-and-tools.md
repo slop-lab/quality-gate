@@ -55,7 +55,7 @@ A `cargo` check must execute `cargo test` in the configured working directory, w
 <!-- akb-spec:v1:tools-read-only -->
 ## Snapshot input for external rules
 
-Opt-in stdin tool rules must not discover or execute a tool while disabled. For an enabled staged check, the adapter must send index contents instead of an unstaged edit. It must reject mutating or protocol-changing arguments before launching the tool.
+Opt-in stdin tool rules must not discover or execute a tool while disabled. For an enabled staged check, the adapter must send index contents instead of an unstaged edit. The executable and tool configuration can still come from the host project; sending an index snapshot is not an execution sandbox.
 <!-- /akb-spec:v1:tools-read-only -->
 
 <!-- akb-spec:v1:tools-prettier -->

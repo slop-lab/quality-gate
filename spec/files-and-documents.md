@@ -73,7 +73,7 @@ When enabled, `docs/directory-md-policy` must partition Git-visible paths by the
 <!-- akb-spec:v1:docs-table-row-numbers -->
 ## Markdown row numbers
 
-`markdown/no-redundant-table-row-numbers` must report redundant sequential numbers in a first column identified as a row-number column. It must allow numeric data in a first column not identified as numbering.
+`markdown/no-redundant-table-row-numbers` must report consecutive unsigned row labels in a first column identified as a row-number column. It must allow numeric data in a first column not identified as numbering.
 <!-- /akb-spec:v1:docs-table-row-numbers -->
 
 <!-- akb-spec:v1:docs-suppression-reasons -->
