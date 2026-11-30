@@ -71,6 +71,7 @@ export async function runQualityGate(options: RunOptions): Promise<RunResult> {
       root: options.root,
       mode,
       changes,
+      staged: options.staged,
       fs,
       process,
       options: resolved.options,

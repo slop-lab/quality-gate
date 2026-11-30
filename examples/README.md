@@ -3,8 +3,11 @@
 The [Markdown formatter example](markdown-formatters/) compares Prettier and
 Biome with QG's table whitespace rule.
 
-Each directory is a small consumer project with its own QG configuration,
-development dependencies, and a passing test.
+The [directory Markdown example](directory-md/README.md) shows a directory
+inventory policy and a read-only tool for agent navigation.
+
+Each test adapter directory below is a small consumer project with its own QG
+configuration, development dependencies, and a passing test.
 
 | Example | Tool |
 | --- | --- |

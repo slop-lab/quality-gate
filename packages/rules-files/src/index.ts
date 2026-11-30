@@ -1,4 +1,6 @@
 export * from "./directory-limits.js";
+export * from "./directory-md.js";
+export * from "./directory-md-policy.js";
 export * from "./document-references.js";
 export * from "./file-paths.js";
 export * from "./file-references.js";
@@ -11,6 +13,7 @@ export * from "./source-references.js";
 export * from "./suppression-reason.js";
 
 import { maxFilesPerDirectoryRule } from "./directory-limits.js";
+import { directoryMdPolicyRule } from "./directory-md-policy.js";
 import { validDocumentReferenceRule } from "./document-references.js";
 import { allowedFilenameRule, allowedFilePathRule } from "./file-paths.js";
 import { fileRules } from "./limits.js";
@@ -33,6 +36,7 @@ export const layoutRules = [
 ];
 export const fileLimitRules = [...fileRules, maxFilesPerDirectoryRule];
 export const markdownRules = [
+  directoryMdPolicyRule,
   validDocumentReferenceRule,
   allowedMarkdownCharactersRule,
   noExtraTableCellWhitespaceRule,

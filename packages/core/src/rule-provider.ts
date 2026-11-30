@@ -14,6 +14,7 @@ export interface RuleExecutionRequest<TOptions = unknown> {
   root: string;
   mode: ScanMode;
   changes: ChangeEntry[];
+  staged?: boolean;
   options: TOptions;
   severity: DiagnosticSeverity;
 }
@@ -95,9 +96,10 @@ export async function createRulesFromProvider<TOptions = unknown>(
     return {
       metadata: item,
       async check(context) {
-        const { root, mode, changes, options, severity, ...services } = context;
+        const { root, mode, changes, staged, options, severity, ...services } =
+          context;
         const result = await provider.execute(
-          { ruleId: item.id, root, mode, changes, options, severity },
+          { ruleId: item.id, root, mode, changes, staged, options, severity },
           services,
         );
         if (

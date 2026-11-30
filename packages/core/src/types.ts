@@ -175,6 +175,8 @@ export interface FileDiscovery {
 export interface RuleContext<TOptions = unknown> {
   root: string;
   mode: ScanMode;
+  /** True when Git paths and file contents are selected from the index. */
+  staged?: boolean;
   changes: ChangeEntry[];
   fs: FileSystemProvider;
   process: ProcessProvider;

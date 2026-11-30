@@ -260,6 +260,9 @@ The CLI loads language-independent Git and file rules from
 `@slop-lab/qg-rules-recommended`. `qg rules` lists the rules loaded for the
 current project's root configuration.
 
+The opt-in [`docs/directory-md-policy` rule](../examples/directory-md/README.md)
+validates directory descriptions and Git path inventories.
+
 Optional language/tooling packages must be installed separately and explicitly
 selected in the **root** `.qg.yaml`:
 
