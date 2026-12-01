@@ -330,3 +330,54 @@ test("directory policies inherit through overrides and per-file severity still a
     [["packages/app/README.md", "warning"]],
   );
 });
+
+for (const scan of ["full", "changed", "staged"] as const) {
+  test(`companion policies honor scoped directory ignores in ${scan} scans`, async (t) => {
+    const files = {
+      "apps/stream/.run/archive.tar.gz": "",
+      "apps/stream/.run-notes/index.md": "",
+      "apps/other/.run/index.md": "",
+    };
+    const fixture = await createFixture(files);
+    t.after(() => fixture.cleanup());
+    const exec = promisify(execFile);
+    await exec("git", ["init", "--quiet"], { cwd: fixture.root });
+    await exec("git", ["add", "."], { cwd: fixture.root });
+
+    const result = await runQualityGate({
+      root: fixture.root,
+      mode: scan === "full" ? "full" : "changed",
+      staged: scan === "staged",
+      ...(scan === "changed" && {
+        changedProvider: fixture.changedProvider(
+          Object.keys(files).map((path) => ({ status: "added", path })),
+        ),
+      }),
+      rules: [requiredCompanionsRule],
+      config: {
+        rules: {
+          "files/required-companions": [
+            "error",
+            { policies: [{ when: { anyOf: ["*"] }, files: ["DIRECTORY.md"] }] },
+          ],
+        },
+        overrides: [
+          {
+            directory: "apps/stream",
+            rules: {
+              "files/required-companions": [
+                "error",
+                { ignoredDirectories: [".run"] },
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    assert.deepEqual(
+      result.diagnostics.map((item) => item.path),
+      ["apps/other/.run/DIRECTORY.md", "apps/stream/.run-notes/DIRECTORY.md"],
+    );
+  });
+}

@@ -86,8 +86,11 @@ export const requiredCompanionsRule: Rule<RequiredCompanionsOptions> = {
     const diagnostics: Diagnostic[] = [];
     for (const directory of await candidateDirectories(context)) {
       const options = context.resolveConfig(directory, "directory").options;
+      const ignored = options.ignoredDirectories ?? ignoredDirectories;
       if (
         !matchesAnyGlob(directory, options.directories ?? ["**"]) ||
+        (directory !== "." &&
+          directory.split("/").some((part) => ignored.includes(part))) ||
         !(await context.fs.isDirectory(directory))
       )
         continue;

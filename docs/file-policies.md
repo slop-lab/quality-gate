@@ -77,9 +77,12 @@ exist and the `PRIVATE` marker is absent.
 | --- | --- | --- |
 | `policies` | `[]` | Conditions and required companion filenames. |
 | `directories` | `["**"]` | Root-relative directory globs; `.` is the root. |
-| `ignoredDirectories` | `.git`, `.local`, `.qg`, `node_modules`, `dist` | Directory names skipped during discovery. |
+| `ignoredDirectories` | `.git`, `.local`, `.qg`, `node_modules`, `dist` | Exact directory components to skip. |
 
 Nested QG configuration and directory overrides can replace these options.
+The root ignore list prunes discovery in all scan modes. A scoped ignore list
+also skips matching directories where that override applies, without pruning
+discovery for other directory policies.
 Option globs remain relative to the QG root; configure policies with directory
 patterns such as `packages/**`, rather than a pattern for one target filename.
 Per-target rule settings can disable or change severity for individual missing
