@@ -24,13 +24,19 @@ check blocks acceptance; the artifact smoke below is not a release gate pass.
 DIM reads `.dim/npm-prerelease.json` on protected revisions. Its recipe runs
 `scripts/pack-dim-prerelease.mjs` in the clean source checkout, installs the
 locked dependencies through `DIM_NPM_BUILD_MIRROR`, and builds all packages.
-The recipe supplies the mirror to both npm (which loads the pinned pnpm)
-and pnpm 11 (`PNPM_CONFIG_REGISTRY`). The sandbox has no public network
-route; a cold cache still needs the builder's read-only mirror.
+The recipe fetches the exact pnpm tarball from that mirror without consulting
+the pnpm package metadata, and verifies its SHA-256 against the same pin that
+source CI uses in `.dim/pnpm-toolchain.json`. pnpm 11 uses
+`PNPM_CONFIG_REGISTRY` for the locked install. The sandbox has no public
+network route; a cold cache still needs the builder's read-only mirror.
 The script uses `DIM_NPM_SOURCE_SHA` for the versions and `gitHead` and puts
 only `.tgz` files in the empty directory at `DIM_NPM_OUT`. It does not publish
 or use registry credentials. Replaying the recipe for the same commit with
 the same toolchain should produce identical archive bytes.
+
+On failure the recipe emits a final stderr line with a fixed stage and an
+allowlisted error code (or `UNKNOWN`); it does not forward child logs. DIM
+versions that permit only legacy npm code lines still redact the stage line.
 
 The manual pack procedure below also produces the metadata used by the local
 consumer checks. It does not register anything.

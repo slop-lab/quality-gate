@@ -41,8 +41,9 @@ fetch https://nodejs.org/dist/v24.21.0/node-v24.21.0-linux-x64.tar.xz \
   fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6
 tar -xJf "$archive" -C "$work" --strip-components=1
 
-fetch https://registry.npmjs.org/pnpm/-/pnpm-11.10.0.tgz \
-  620b6605ea4f62fc56a6d0a98733f479071d0321e03e486b522c7e9a74617431
+pnpm_version=$(node -p 'require("./.dim/pnpm-toolchain.json").version')
+pnpm_sha256=$(node -p 'require("./.dim/pnpm-toolchain.json").sha256')
+fetch "https://registry.npmjs.org/pnpm/-/pnpm-$pnpm_version.tgz" "$pnpm_sha256"
 tar -xzf "$archive" -C "$work/pnpm" --strip-components=1
 chmod +x "$work/pnpm/bin/pnpm.cjs"
 ln -s ../pnpm/bin/pnpm.cjs "$work/bin/pnpm"
