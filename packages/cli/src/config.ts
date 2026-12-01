@@ -1,9 +1,10 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
-import type {
-  QualityGateConfig,
-  QualityGateOverride,
-  RuleConfig,
+import {
+  GitWorkingTreeFileSystemProvider,
+  type QualityGateConfig,
+  type QualityGateOverride,
+  type RuleConfig,
 } from "@slop-lab/qg-core";
 import { parse } from "yaml";
 import { normalizeChecks } from "./check-config.js";
@@ -121,16 +122,20 @@ async function findRootConfig(root: string): Promise<string | undefined> {
 }
 
 async function findLocalConfigs(root: string): Promise<string[]> {
+  const fs = new GitWorkingTreeFileSystemProvider(root);
   const found: string[] = [];
-  const pending = [root];
+  const pending = ["."];
   while (pending.length > 0) {
     const directory = pending.shift();
     if (!directory) continue;
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      if (entry.isDirectory() && !ignoredDirectories.has(entry.name)) {
-        pending.push(join(directory, entry.name));
-      } else if (entry.isFile() && localConfigNames.includes(entry.name)) {
-        found.push(join(directory, entry.name));
+    for (const entry of await fs.readDirectory(directory)) {
+      if (entry.type === "directory" && !ignoredDirectories.has(entry.name)) {
+        pending.push(entry.path);
+      } else if (
+        entry.type === "file" &&
+        localConfigNames.includes(entry.name)
+      ) {
+        found.push(join(root, entry.path));
       }
     }
   }

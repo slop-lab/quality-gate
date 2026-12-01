@@ -29,10 +29,10 @@ working tree.
 
 Use `--full` or set `scan.defaultMode: full` in the root config to scan the
 working tree under the selected root. Built-in rule traversal skips untracked
-paths ignored by Git, but still considers tracked paths and nonignored untracked
-paths. Outside Git, traversal does not apply Git ignore rules. Rule-specific
-exclusions still apply. This selection does not change which files external
-checks inspect.
+paths ignored by Git, but still considers tracked paths and untracked paths that
+Git does not ignore. Outside Git, traversal does not apply Git ignore rules.
+Rule-specific exclusions still apply. This selection does not change which
+files external checks inspect.
 
 Supported options:
 
@@ -485,6 +485,9 @@ Nested rules inherit and override parent options; paths in nested `overrides`
 are relative to the directory containing that config. Later, deeper matching
 configs win. The root-only alternatives `qg.config.yaml` and `qg.config.yml`
 are also supported.
+Automatic nested discovery skips Git-ignored untracked configs and still
+loads tracked configs from the working tree, including in staged scans.
+An explicit `--config` path is not subject to nested discovery.
 For settings that should apply only to a directory and its direct files,
 use an override with `directory` and `scope: self`. A nested override may use
 `scope: self` alone to select the directory containing that config. With a

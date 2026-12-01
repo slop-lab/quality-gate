@@ -42,8 +42,10 @@ and `presets`. Core does not load any of these automatically.
 
 Staged scans use the injected index snapshot. pnpm lockfile validation constructs
 an isolated workspace from that snapshot, disables install scripts and removes
-the temporary workspace afterward. Fixture checks use a TypeScript AST so code
-samples and comments do not count as calls; import aliases and namespaces work.
+the temporary workspace afterward. Changed scans also validate when a patch
+listed in `pnpm-workspace.yaml` changes, even if no manifest or lockfile changed.
+Fixture checks use a TypeScript AST so code samples and comments do not count
+as calls; import aliases and namespaces work.
 
 The CLI's language-independent recommended set has no runtime dependency on this
 package or its parser. Biome, Prettier, ESLint and CSpell adapters remain separate

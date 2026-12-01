@@ -1,12 +1,13 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, posix } from "node:path";
 import type {
   Diagnostic,
   FileSystemProvider,
   Rule,
   RuleContext,
 } from "@slop-lab/qg-core";
+import { parse } from "yaml";
 
 export interface PnpmLockfileIsCurrentOptions {
   pnpmCommand?: string;
@@ -80,7 +81,10 @@ export const pnpmLockfileIsCurrentRule: Rule<PnpmLockfileIsCurrentOptions> = {
       ...context.options,
     };
 
-    if (context.mode === "changed" && !hasRelevantPnpmLockfileChange(context)) {
+    if (
+      context.mode === "changed" &&
+      !(await hasRelevantPnpmLockfileChange(context))
+    ) {
       return [];
     }
 
@@ -138,18 +142,41 @@ export const packageManagerRules = [
   pnpmLockfileIsCurrentRule,
 ];
 
-function hasRelevantPnpmLockfileChange(context: RuleContext): boolean {
-  return context.changes.some((change) => {
-    const paths = [change.path, change.oldPath].filter((path): path is string =>
-      Boolean(path),
-    );
-    return paths.some(
-      (path) =>
+async function hasRelevantPnpmLockfileChange(
+  context: RuleContext,
+): Promise<boolean> {
+  const paths = new Set<string>();
+  for (const change of context.changes) {
+    for (const path of [change.path, change.oldPath]) {
+      if (!path) continue;
+      if (
         path === "pnpm-lock.yaml" ||
         path === "pnpm-workspace.yaml" ||
-        basename(path) === "package.json",
-    );
-  });
+        basename(path) === "package.json"
+      )
+        return true;
+      paths.add(path);
+    }
+  }
+  if (paths.size === 0) return false;
+
+  const content = await context.fs.readFile("pnpm-workspace.yaml");
+  let workspace: { patchedDependencies?: Record<string, unknown> } | null;
+  try {
+    workspace = parse(content);
+  } catch {
+    // Let pnpm report the invalid workspace configuration.
+    return true;
+  }
+  const patches = workspace?.patchedDependencies;
+  if (!patches) return false;
+  for (const name in patches) {
+    if (!Object.hasOwn(patches, name)) continue;
+    const patch = patches[name];
+    if (typeof patch === "string" && paths.has(posix.normalize(patch)))
+      return true;
+  }
+  return false;
 }
 
 function hasChangedPath(context: RuleContext, paths: string[]): boolean {

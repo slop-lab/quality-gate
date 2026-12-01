@@ -288,6 +288,9 @@ importers:
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
       '@slop-lab/qg-rule-testing':
         specifier: 0.1.0

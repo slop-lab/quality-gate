@@ -50,6 +50,7 @@ and supported options; the architecture document also describes future work.
 - [Directory file limits and self-only configuration](docs/directory-limits.md)
 - [Markdown table style](docs/markdown-tables.md)
 - [Source file references and extractor plugins](docs/source-references.md)
+- [Consumer version and exception audit](docs/consumer-audit.md)
 
 ## Use in another project
 

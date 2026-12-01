@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -52,6 +53,26 @@ test("nested .qg.yaml files inherit and override by directory", async (t) => {
   assert.equal(generated.enabled, true);
   assert.equal(generated.severity, "warning");
   assert.equal(generated.options.limit, 10);
+});
+
+test("nested discovery ignores local output but loads tracked and visible policies", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-config-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "--quiet"], { cwd: root });
+  await write(root, ".gitignore", ".cache/\nbuild/\n");
+  await write(root, ".cache/output/.qg.yaml", "not: [valid YAML");
+  await write(root, "build/.qg.yml", config(10));
+  await write(root, "build/deep/.qg.yaml", "rules: {test/limit: off}\n");
+  await write(root, "source/.qg.yaml", config(50));
+  execFileSync("git", ["add", "-f", "build/.qg.yml"], { cwd: root });
+  const loaded = await loadConfig(root);
+  const inBuild = resolveRuleConfig(loaded, rule, "build/deep/file.ts");
+  assert.equal(inBuild.enabled, true);
+  assert.equal(inBuild.options.limit, 10);
+  assert.equal(
+    resolveRuleConfig(loaded, rule, "source/file.ts").options.limit,
+    50,
+  );
 });
 
 test("alternate root config filename is supported", async (t) => {
