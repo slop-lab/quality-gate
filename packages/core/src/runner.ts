@@ -12,6 +12,8 @@ import { DocumentSuppressions } from "./suppression.js";
 import type { Diagnostic, RunOptions, RunResult, ScanMode } from "./types.js";
 
 export async function runQualityGate(options: RunOptions): Promise<RunResult> {
+  const { onTiming } = options;
+  const started = onTiming ? performance.now() : 0;
   const mode = resolveMode(options);
   const fs =
     options.fs ??
@@ -46,8 +48,10 @@ export async function runQualityGate(options: RunOptions): Promise<RunResult> {
     ],
     options.config?.artifacts?.generated,
   );
+  onTiming?.("scan:prepare", performance.now() - started);
 
   for (const rule of options.rules) {
+    const ruleStarted = onTiming ? performance.now() : 0;
     if (!rule.metadata.supports.includes(mode)) {
       continue;
     }
@@ -126,6 +130,7 @@ export async function runQualityGate(options: RunOptions): Promise<RunResult> {
         });
       }
     }
+    onTiming?.(`rule:${rule.metadata.id}`, performance.now() - ruleStarted);
   }
 
   return {

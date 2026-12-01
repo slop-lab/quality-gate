@@ -304,6 +304,8 @@ export interface RunOptions {
   process?: ProcessProvider;
   cacheStore?: RuleCacheStore;
   generatedArtifacts?: GeneratedArtifactDefinition[];
+  /** Reports elapsed milliseconds for scan preparation and each executed rule. */
+  onTiming?: (phase: string, ms: number) => void;
 }
 
 export interface RunResult {

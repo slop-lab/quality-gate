@@ -37,6 +37,8 @@ files external checks inspect.
 Supported options:
 
 - `--rules-only`: skip shared command/test checks and run only rules.
+- `--profile`: bypass the daemon and report phase and per-rule wall times in
+  milliseconds as JSON on stderr. Diagnostic output and exit codes are unchanged.
 - `--changed`: select changed mode and disable the default staged selection.
 - `--full`: select full mode and disable the default staged selection.
 - `--base <ref>`: base ref for a non-staged ref comparison.

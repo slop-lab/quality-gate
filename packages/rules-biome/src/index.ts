@@ -30,6 +30,7 @@ export const biomeRule = createStdinRule<BiomeOptions>({
     "**/*.css",
   ],
   defaultOptions: { mode: "format" },
+  parallelFullScan: (options) => !options.useServer,
   validateOptions(options) {
     if (options.mode !== undefined && options.mode !== "format")
       throw new Error(

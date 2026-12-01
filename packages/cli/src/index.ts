@@ -6,6 +6,7 @@ import {
   type Diagnostic,
   type GeneratedArtifactDefinition,
   JsonFileRuleCacheStore,
+  type QualityGateConfig,
   type Rule,
   type RuleCacheStore,
   type RunResult,
@@ -25,6 +26,7 @@ interface CliOptions {
   staged?: boolean;
   workingTree?: boolean;
   rulesOnly?: boolean;
+  profile?: boolean;
   format: "stylish" | "json";
   root: string;
   config?: string;
@@ -40,15 +42,25 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
 
-  await checkSetup(options.root, options.config);
+  const timings: { phase: string; ms: number }[] | undefined = options.profile
+    ? []
+    : undefined;
+  const onTiming = timings
+    ? (phase: string, ms: number) => {
+        timings.push({ phase, ms });
+      }
+    : undefined;
+  let started = onTiming ? performance.now() : 0;
+  const config = await loadConfig(options.root, options.config);
+  await checkSetup(options.root, config);
+  onTiming?.("setup", performance.now() - started);
 
   if (options.command === "rules") {
-    const config = await loadConfig(options.root, options.config);
     printRules(await loadRules(options.root, config), options.format);
     return 0;
   }
 
-  const config = await loadConfig(options.root, options.config);
+  if (onTiming) started = performance.now();
   const generatedArtifacts =
     config?.artifacts?.generated?.defaults === false
       ? []
@@ -56,22 +68,28 @@ async function main(argv: string[]): Promise<number> {
           ...(config?.checks ?? []),
           ...(config?.hooks?.preCommit?.checks ?? []),
         ]);
+  onTiming?.("check-artifacts", performance.now() - started);
   // Check output paths and test execution use the client environment.
   const checkArgs =
     options.command === "run-hook"
       ? ["check", ...argv.slice(2), "--staged"]
       : argv;
-  const remote = await requestDaemon(
-    options.root,
-    "check",
-    checkArgs,
-    generatedArtifacts,
-  );
+  // Local profiling includes phases that the daemon cannot report here.
+  const remote = options.profile
+    ? undefined
+    : await requestDaemon(options.root, "check", checkArgs, generatedArtifacts);
   if (remote?.error) throw new Error(remote.error);
   const result =
     remote?.result ??
-    (await executeCheck(options, undefined, generatedArtifacts));
+    (await executeCheck(
+      options,
+      config,
+      undefined,
+      generatedArtifacts,
+      onTiming,
+    ));
   if (!options.rulesOnly) {
+    if (onTiming) started = performance.now();
     result.diagnostics.push(
       ...(await runChecks(
         options.root,
@@ -87,13 +105,17 @@ async function main(argv: string[]): Promise<number> {
           : undefined,
       )),
     );
+    onTiming?.("shared-checks", performance.now() - started);
   }
   printResult(result, options.format);
+  if (timings) console.error(JSON.stringify({ timings }));
   return exitCodeFor(result);
 }
 
-async function checkSetup(root: string, configPath?: string): Promise<void> {
-  const config = await loadConfig(root, configPath);
+async function checkSetup(
+  root: string,
+  config?: QualityGateConfig,
+): Promise<void> {
   const policy = config?.hooks?.preCommit?.installation ?? "check";
   if (policy === "off") return;
   const cliPath = fileURLToPath(import.meta.url);
@@ -117,10 +139,14 @@ async function checkSetup(root: string, configPath?: string): Promise<void> {
 
 async function executeCheck(
   options: CliOptions,
+  config?: QualityGateConfig,
   cacheStore?: RuleCacheStore,
   generatedArtifacts?: GeneratedArtifactDefinition[],
+  onTiming?: (phase: string, ms: number) => void,
 ): Promise<RunResult> {
-  const config = await loadConfig(options.root, options.config);
+  const started = onTiming ? performance.now() : 0;
+  const rules = await loadRules(options.root, config);
+  onTiming?.("rule-loading", performance.now() - started);
   return runQualityGate({
     root: options.root,
     mode: options.mode,
@@ -128,10 +154,11 @@ async function executeCheck(
     head: options.head,
     staged: options.staged ?? config?.scan?.defaultMode !== "full",
     workingTree: options.workingTree,
-    rules: await loadRules(options.root, config),
+    rules,
     config,
     cacheStore,
     generatedArtifacts,
+    onTiming,
   });
 }
 
@@ -182,14 +209,20 @@ async function runSpecialCommand(argv: string[]): Promise<number | undefined> {
   const rootIndex = argv.indexOf("--root");
   const root =
     rootIndex >= 0 && argv[rootIndex + 1] ? argv[rootIndex + 1] : cwd();
-  await checkSetup(root);
+  await checkSetup(root, await loadConfig(root));
   if (command === "daemon") {
     const action = argv[1] ?? "status";
     if (action === "start") {
       const store = new JsonFileRuleCacheStore(joinCache(root));
       await startDaemon(root, async (args, generatedArtifacts) => {
         const options = parseArgs(args);
-        const result = await executeCheck(options, store, generatedArtifacts);
+        const config = await loadConfig(options.root, options.config);
+        const result = await executeCheck(
+          options,
+          config,
+          store,
+          generatedArtifacts,
+        );
         return { code: exitCodeFor(result), result };
       });
       return 0;
@@ -232,6 +265,9 @@ function parseArgs(argv: string[]): CliOptions {
     switch (arg) {
       case "--rules-only":
         options.rulesOnly = true;
+        break;
+      case "--profile":
+        options.profile = true;
         break;
       case "--changed":
         options.mode = "changed";
@@ -373,6 +409,7 @@ qg with no command is an alias for qg check. Both run rules and shared checks.
 
 Options:
   --rules-only    Run rules without shared command/test checks.
+  --profile       Run locally and report scan timings as JSON on stderr.
   --changed       Scan Git affected paths.
   --full          Scan the full workspace.
   --base <ref>    Base ref for changed scans.

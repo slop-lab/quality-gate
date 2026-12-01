@@ -66,9 +66,14 @@ test("explicit and configured full scans skip ignored build output but see worki
         cwd: root,
       },
     );
-  for (const args of [["--full"], []]) {
+  let baseline: unknown;
+  for (const args of [["--full"], [], ["--full", "--profile"]]) {
     await assert.rejects(run(...args), (error: unknown) => {
-      const { code, stdout } = error as { code: number; stdout: string };
+      const { code, stdout, stderr } = error as {
+        code: number;
+        stdout: string;
+        stderr: string;
+      };
       assert.equal(code, 1);
       const result = JSON.parse(stdout);
       assert.equal(result.mode, "full");
@@ -76,6 +81,18 @@ test("explicit and configured full scans skip ignored build output but see worki
         result.diagnostics.map(({ path }: { path: string }) => path),
         ["build/tracked.bin", "untracked.bin"],
       );
+      if (args.includes("--profile")) {
+        assert.deepEqual(result, baseline);
+        const { timings }: { timings: { phase: string; ms: number }[] } =
+          JSON.parse(stderr.trimEnd().split("\n").at(-1) ?? "");
+        const rule = timings.find(
+          ({ phase }) => phase === "rule:files/max-bytes",
+        );
+        assert.ok(rule && Number.isFinite(rule.ms) && rule.ms >= 0);
+        assert.ok(!timings.some(({ phase }) => phase === "shared-checks"));
+      } else {
+        baseline = result;
+      }
       return true;
     });
   }

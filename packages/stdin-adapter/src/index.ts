@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { availableParallelism } from "node:os";
 import { extname, resolve } from "node:path";
 import {
   cacheKey,
@@ -44,6 +45,8 @@ export interface StdinRuleDefinition<
   fallbackCommand?: string;
   files: string[];
   defaultOptions?: Partial<NoInfer<TOptions>>;
+  /** Opt in for independent invocations of the default tool during a full working-tree scan. */
+  parallelFullScan?(options: TOptions): boolean;
   /** Reject unsafe flags before executable discovery. */
   validateOptions(options: TOptions): void;
   /** Build read-only stdin arguments, including any configured extra flags. */
@@ -86,15 +89,11 @@ export function createStdinRule<
       const diagnostics: Diagnostic[] = [];
       const invocations = new Map<string, Promise<Invocation>>();
       let fingerprint: Promise<string> | undefined;
-      for (const path of await candidates(context)) {
-        const config = context.resolveConfig(path);
-        const options = config.options;
-        if (
-          !config.enabled ||
-          !selected(path, definition.files, options) ||
-          !(await context.fs.isFile(path))
-        )
-          continue;
+      async function checkFile(
+        path: string,
+        options: TOptions,
+      ): Promise<Diagnostic[]> {
+        if (!(await context.fs.isFile(path))) return [];
         if (
           options.timeoutMs !== undefined &&
           (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0)
@@ -158,8 +157,45 @@ export function createStdinRule<
         const found = definition.diagnostics(path, options, input, result);
         if (key && cached?.key !== key)
           await context.cache.set(path, { key, result });
-        diagnostics.push(...found);
+        return found;
       }
+
+      const limit =
+        definition.parallelFullScan &&
+        context.mode === "full" &&
+        !context.staged
+          ? Math.min(4, availableParallelism())
+          : 1;
+      const batch: { path: string; options: TOptions }[] = [];
+      async function flush() {
+        // Wait for every started check, then report results (or the first error)
+        // in path order rather than tool completion order.
+        const results = await Promise.allSettled(
+          batch.map(({ path, options }) => checkFile(path, options)),
+        );
+        batch.length = 0;
+        for (const result of results) {
+          if (result.status === "rejected") throw result.reason;
+          diagnostics.push(...result.value);
+        }
+      }
+      for (const path of await candidates(context)) {
+        const { enabled, options } = context.resolveConfig(path);
+        if (!enabled || !selected(path, definition.files, options)) continue;
+        if (
+          limit > 1 &&
+          !options.command &&
+          !options.commandArgs?.length &&
+          definition.parallelFullScan?.(options)
+        ) {
+          batch.push({ path, options });
+          if (batch.length === limit) await flush();
+        } else {
+          if (batch.length) await flush();
+          diagnostics.push(...(await checkFile(path, options)));
+        }
+      }
+      if (batch.length) await flush();
       return diagnostics;
     },
   };

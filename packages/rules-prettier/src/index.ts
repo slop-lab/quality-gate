@@ -31,6 +31,7 @@ export const prettierRule = createStdinRule<PrettierOptions>({
     "**/*.md",
     "**/*.mdx",
   ],
+  parallelFullScan: () => true,
   validateOptions(options) {
     validateStdinArgs("external/prettier", options.args ?? []);
   },
