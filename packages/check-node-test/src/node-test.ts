@@ -29,7 +29,13 @@ export function createNodeTestCommand(
   return {
     command: execPath,
     args: testOptions.concat([...files].sort()),
-    env: { NODE_TEST_CONTEXT: undefined },
+    env: {
+      NODE_TEST_CONTEXT: undefined,
+      // Fixture repositories must not inherit the committing repository's paths.
+      GIT_DIR: undefined,
+      GIT_INDEX_FILE: undefined,
+      GIT_WORK_TREE: undefined,
+    },
   };
 }
 
