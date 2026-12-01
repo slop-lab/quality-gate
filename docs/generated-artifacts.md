@@ -38,7 +38,7 @@ Generated artifact patterns are registered once per scan and shared across
 participating content rules. Built-in definitions cover:
 
 - `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`,
-  `bun.lock`, and `bun.lockb`, including nested package directories;
+  `bun.lock`, `bun.lockb`, and `Cargo.lock`, at the root or in nested directories;
 - `*.tsbuildinfo`;
 - `*.min.js` and `*.min.css`;
 - `*.map` source maps.

@@ -15,6 +15,7 @@ export const defaultGeneratedArtifacts: GeneratedArtifactDefinition[] = [
       "**/yarn.lock",
       "**/bun.lock",
       "**/bun.lockb",
+      "**/Cargo.lock",
     ],
     description: "Package manager generated lockfiles.",
   },

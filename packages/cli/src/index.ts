@@ -126,7 +126,7 @@ async function executeCheck(
     mode: options.mode,
     base: options.base,
     head: options.head,
-    staged: options.staged,
+    staged: options.staged ?? config?.scan?.defaultMode !== "full",
     workingTree: options.workingTree,
     rules: await loadRules(options.root, config),
     config,
@@ -226,7 +226,6 @@ function parseArgs(argv: string[]): CliOptions {
     command,
     format: "stylish",
     root: cwd(),
-    staged: true,
   };
 
   for (let arg = args.shift(); arg !== undefined; arg = args.shift()) {

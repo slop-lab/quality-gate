@@ -14,6 +14,8 @@ test("generated classifications cover root and nested artifacts and allow explic
     "packages/app/pnpm-lock.yaml",
     "yarn.lock",
     "bun.lock",
+    "Cargo.lock",
+    "crates/example/Cargo.lock",
     "build.tsbuildinfo",
     "app.min.js",
     "app.js.map",

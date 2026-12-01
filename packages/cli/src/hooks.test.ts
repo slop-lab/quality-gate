@@ -34,6 +34,56 @@ async function repository(t: TestContext) {
   return { root, git };
 }
 
+test("explicit and configured full scans skip ignored build output but see working-tree violations", async (t) => {
+  const { root, git } = await repository(t);
+  await writeFile(join(root, ".gitignore"), "/build/\n/.tools/\n");
+  await mkdir(join(root, "build"));
+  await mkdir(join(root, ".tools"));
+  const oversized = Buffer.alloc(1_000_001);
+  await writeFile(join(root, "build/generated.bin"), oversized);
+  await writeFile(join(root, ".tools/backend.bin"), oversized);
+  await writeFile(join(root, "build/tracked.bin"), "staged");
+  await git("add", "-f", "build/tracked.bin");
+  await writeFile(join(root, "build/tracked.bin"), oversized);
+  await writeFile(join(root, "untracked.bin"), oversized);
+  await writeFile(
+    join(root, ".qg.yaml"),
+    JSON.stringify({
+      scan: { defaultMode: "full" },
+      rules: {
+        ...Object.fromEntries(
+          recommendedRules.map((rule) => [rule.metadata.id, "off"]),
+        ),
+        "files/max-bytes": "error",
+      },
+    }),
+  );
+  const run = (...args: string[]) =>
+    exec(
+      process.execPath,
+      [cli, "check", "--rules-only", "--format", "json", ...args],
+      {
+        cwd: root,
+      },
+    );
+  for (const args of [["--full"], []]) {
+    await assert.rejects(run(...args), (error: unknown) => {
+      const { code, stdout } = error as { code: number; stdout: string };
+      assert.equal(code, 1);
+      const result = JSON.parse(stdout);
+      assert.equal(result.mode, "full");
+      assert.deepEqual(
+        result.diagnostics.map(({ path }: { path: string }) => path),
+        ["build/tracked.bin", "untracked.bin"],
+      );
+      return true;
+    });
+  }
+  const staged = JSON.parse((await run("--staged")).stdout);
+  assert.equal(staged.mode, "changed");
+  assert.deepEqual(staged.diagnostics, []);
+});
+
 test("hook installation respects hooksPath, is idempotent, and backs up an explicitly replaced hook", async (t) => {
   const { root, git } = await repository(t);
   await git("config", "core.hooksPath", ".hooks");

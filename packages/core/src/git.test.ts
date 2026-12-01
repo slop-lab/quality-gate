@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,6 +9,7 @@ import {
   buildDiffArgs,
   GitChangedProvider,
   GitIndexFileSystemProvider,
+  GitWorkingTreeFileSystemProvider,
   parseNameStatus,
 } from "./git.js";
 
@@ -70,6 +71,35 @@ test("GitIndexFileSystemProvider reads staged content instead of working tree co
   assert.deepEqual(await fs.readDirectory("."), [
     { name: "doc.md", path: "doc.md", type: "file" },
   ]);
+});
+
+test("working-tree listings use Git ignore rules and stay relative to the scan root", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-git-tree-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args: string[]) => execFileAsync("git", args, { cwd: root });
+  await git("init", "-q");
+  await mkdir(join(root, "app", "build"), { recursive: true });
+  await writeFile(join(root, ".gitignore"), "/app/build/\n");
+  await writeFile(join(root, "outside.txt"), "outside");
+  await writeFile(join(root, "app", "source.txt"), "source");
+  await writeFile(join(root, "app", "build", "kept.txt"), "staged");
+  await git("add", "-f", "app/build/kept.txt");
+  await writeFile(join(root, "app", "build", "kept.txt"), "working tree");
+  await writeFile(join(root, "app", "build", "generated.txt"), "ignored");
+  await writeFile(join(root, "app", "deleted.txt"), "deleted");
+  await git("add", "-f", "app/deleted.txt");
+  await rm(join(root, "app", "deleted.txt"));
+
+  const fs = new GitWorkingTreeFileSystemProvider(join(root, "app"));
+  assert.deepEqual(
+    (await fs.readDirectory(".")).map((entry) => entry.path).sort(),
+    ["build", "source.txt"],
+  );
+  assert.deepEqual(
+    (await fs.readDirectory("build")).map((entry) => entry.path),
+    ["build/kept.txt"],
+  );
+  assert.equal(await fs.readFile("build/kept.txt"), "working tree");
 });
 
 test("NUL status records preserve tabs, Unicode, newlines and rename endpoints", () => {

@@ -2,7 +2,11 @@ import { NoopRuleCacheStore } from "./cache.js";
 import { resolveRuleConfig } from "./config.js";
 import { NearbyFileDiscovery } from "./discovery.js";
 import { NodeFileSystemProvider } from "./fs.js";
-import { GitChangedProvider, GitIndexFileSystemProvider } from "./git.js";
+import {
+  GitChangedProvider,
+  GitIndexFileSystemProvider,
+  GitWorkingTreeFileSystemProvider,
+} from "./git.js";
 import { NodeProcessProvider } from "./process.js";
 import { DocumentSuppressions } from "./suppression.js";
 import type { Diagnostic, RunOptions, RunResult, ScanMode } from "./types.js";
@@ -13,7 +17,9 @@ export async function runQualityGate(options: RunOptions): Promise<RunResult> {
     options.fs ??
     (options.staged
       ? new GitIndexFileSystemProvider(options.root)
-      : new NodeFileSystemProvider(options.root));
+      : mode === "full"
+        ? new GitWorkingTreeFileSystemProvider(options.root)
+        : new NodeFileSystemProvider(options.root));
   const process = options.process ?? new NodeProcessProvider();
   const changedProvider = options.changedProvider ?? new GitChangedProvider();
   const cacheStore = options.cacheStore ?? new NoopRuleCacheStore();

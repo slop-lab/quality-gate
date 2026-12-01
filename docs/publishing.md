@@ -54,54 +54,78 @@ root, tests, `.env`, `.npmrc`, and `node_modules`. Scan archive contents,
 including source maps, with the approved secret scanner. Keep registry
 config, logs, and credentials out of Git and the archives.
 
-### Install the CLI closure from local archives
+### Refresh a consumer from local archives
 
-Use a disposable project and fresh npm cache outside the checkout. Set
-`QG_DEPENDENCY_CACHE` to the approved internal route for third-party packages.
-Use a clean shell with no npm credentials or inherited registry overrides.
-For this local smoke, block `@slop-lab` registry resolution so missing QG
-archives cannot fall back to a cache or an already registered version.
+For a local-only handoff, build at the clean reviewed `sha` with the pinned
+pnpm: run `node scripts/run-task.mjs install`, then
+`node scripts/run-task.mjs build`, then `node scripts/pack-internal.mjs "$sha"
+"$artifacts"` into an empty directory outside the source checkout. Inspect the
+output as above. This does not require a DIM registration or release gate pass.
+
+Run the refresh from the consumer npm root, preferably in a disposable
+worktree for review. Start with a clean shell, no npm write credentials, and
+approved third-party dependencies and CA settings. Set `qg_source` to the
+absolute path to this Quality Gate tooling checkout, `artifacts` to the
+pack output, and `sha` to the full source commit. Pass the QG packages used
+by the consumer's presets, `ruleModules`, and check adapters. The helper always
+includes the CLI and walks exact internal runtime, optional, and peer pins.
+The `js`, `js-directives`, and `js-test-fixtures` presets need `qg-rules-js`.
+
+For example, plaitformer and router4u use `vendor/quality-gate` with these
+providers. Wikai uses `.dim/quality-gate`; pass `@slop-lab/qg-rules-js`,
+`@slop-lab/qg-rules-biome`, and `@slop-lab/qg-rules-prettier` for its config.
+For the `setup-c` CLI-only smoke, omit all provider arguments and expect six
+archives. External checks and tools, if used, are separate consumer dependencies.
 
 ```sh
-: "${QG_DEPENDENCY_CACHE:?approved internal dependency cache required}"
+set -eu
+: "${QG_DEPENDENCY_CACHE:?set the approved third-party npm route}"
+vendor=vendor/quality-gate
+node "$qg_source/scripts/pack-internal-install.mjs" prepare "$vendor" \
+  "$artifacts" "$sha" @slop-lab/qg-rules-js @slop-lab/qg-rules-akb
+
 scratch=$(mktemp -d)
-printf '%s\n' '@slop-lab:registry=http://127.0.0.1:9/' > "$scratch/local.npmrc"
-read_npm() {
-  npm --registry="$QG_DEPENDENCY_CACHE" --userconfig="$scratch/local.npmrc" \
-    --globalconfig="$scratch/global.npmrc" --cache="$scratch/cache" "$@"
+trap 'rm -rf "$scratch"' EXIT
+local_npm() {
+  env 'npm_config_@slop-lab:registry=http://127.0.0.1:9/' npm \
+    --registry="$QG_DEPENDENCY_CACHE" --userconfig="$scratch/user.npmrc" \
+    --globalconfig="$scratch/global.npmrc" "$@"
 }
-jq -r '.[] | select(.name | IN("@slop-lab/qg", "@slop-lab/qg-core", "@slop-lab/qg-check-runner", "@slop-lab/qg-rules-files", "@slop-lab/qg-rules-git", "@slop-lab/qg-rules-recommended")) | .filename' \
-  "$artifacts/plan.json" > "$scratch/cli-order"
-test "$(wc -l < "$scratch/cli-order")" -eq 6
-mkdir "$scratch/consumer"
-cd "$scratch/consumer"
-read_npm init -y
-set --
-while IFS= read -r archive; do
-  set -- "$@" "$artifacts/$archive"
-done < "$scratch/cli-order"
-read_npm install --save-dev --save-exact --no-audit --no-fund "$@"
-read_npm ls --all
-./node_modules/.bin/qg --help
+local_npm install --package-lock-only --include=dev --ignore-scripts \
+  --no-audit --no-fund --cache="$scratch/lock-cache"
+node "$qg_source/scripts/pack-internal-install.mjs" verify "$vendor"
+local_npm ci --include=dev --ignore-scripts --no-audit --no-fund \
+  --cache="$scratch/install-cache"
+local_npm ls --all
+./node_modules/.bin/qg rules --format json
 ```
 
-Require six exact local QG versions and matching integrity in the lockfile.
-Reject workspace links, stable fallbacks, and extra QG packages. Exercise the
-same Markdown reference rule used by `setup-c`, without changing that project:
+Only the subprocesses above use the closed scope route; no npm auth or registry
+files change. The lock check rejects registry URLs, links, version or integrity
+mismatches, and extra QG copies. Third-party dependencies still need their
+approved route. Keep the consumer's existing lockfile to retain unrelated pins.
+Review both npm file diffs and the configured rules. Remove superseded vendored
+tarballs that are no longer referenced, then commit the selected tarballs,
+`provenance.json`, `package.json`, and `package-lock.json` together. Subsequent
+checkouts only need the committed tarballs and `npm ci --ignore-scripts`.
+
+Run the archive regression from the tooling checkout with `QG_LOCAL_ARCHIVES`
+set to the absolute pack output and `QG_DEPENDENCY_CACHE` set as above:
 
 ```sh
-git init
-printf '* text=auto eol=lf\n' > .gitattributes
-printf 'rules:\n  docs/valid-reference:\n    options:\n      referenceStyle: markdown-links\n' > .qg.yaml
-printf '# Smoke\n\n[Broken](missing.md)\n' > README.md
-if ./node_modules/.bin/qg check --full --format json > "$scratch/negative.json"; then
-  echo 'Expected the broken Markdown link to fail' >&2
-  exit 1
-fi
-jq -e 'any(.diagnostics[]; .ruleId == "docs/valid-reference" and .severity == "error")' "$scratch/negative.json"
-printf '# Smoke\n' > README.md
-./node_modules/.bin/qg check --full
+node --test scripts/pack-internal-install.test.mjs
 ```
+
+The real-archive cases use fresh npm caches, load both consumer provider sets,
+and check QG's staged Markdown diagnostics. They do not run external tools.
+
+All three reviewed consumer snapshots used source commit
+`019f454ab47da25aa3bbb1eb931c67868afabd98`. For example, their CLI pin was
+`@slop-lab/qg@0.1.1-pre019f454ab47d`. Their local installs do not establish
+private-registry access. The historical `setup-c` HTTP 403 is unresolved: the
+denied request (metadata or tarball) and authorization cause are unknown. The
+HTTP 404 observed for the newer exact version is a separate result, not a
+reproduction or resolution of the 403.
 
 ### Register through DIM and verify consumer access
 
@@ -133,8 +157,11 @@ approved internal dependency route. Verify the exact CLI name and version from
 exact version. No dist-tag, URL, or local archive specifier in the mirror lock.
 Verify all six QG entries against the registered origins and `pack.json`
 integrity. With a new empty npm cache, run `npm ci --include=dev --no-audit
---no-fund` using that lockfile and repeat the CLI checks above. Keep the full
-SHA, versions, integrity, exit status, and sanitized logs.
+--no-fund` using that lockfile. In a disposable checkout, run
+`./node_modules/.bin/qg rules`, then stage a broken Markdown link with
+`docs/valid-reference` enabled. Require that rule to fail on the broken link
+and pass after repairing it. Keep the full SHA, versions, integrity, exit
+status, and sanitized logs.
 
 For the reported `setup-c` 403, keep acceptance blocked. Ask the mirror owner
 to confirm the effective read origin and allowlist for that consumer. Under

@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { posix } from "node:path";
 import { promisify } from "node:util";
+import { NodeFileSystemProvider } from "./fs.js";
 import type {
   ChangedProvider,
   ChangedProviderOptions,
@@ -58,11 +59,70 @@ export class GitIndexFileSystemProvider implements FileSystemProvider {
     return new Uint8Array(stdout);
   }
   private async list(prefix: string): Promise<string[]> {
-    const args = ["--literal-pathspecs", "ls-files", "-z"];
-    if (prefix) args.push("--", prefix);
-    const { stdout } = await execFileAsync("git", args, { cwd: this.root });
-    return stdout.split("\0").filter(Boolean);
+    return listGitFiles(this.root, prefix ? ["--", prefix] : []);
   }
+}
+
+/** List repository candidates, but read their current working-tree contents. */
+export class GitWorkingTreeFileSystemProvider extends NodeFileSystemProvider {
+  private paths?: Promise<Set<string> | undefined>;
+
+  constructor(private readonly workspace: string) {
+    super(workspace);
+  }
+
+  override async readDirectory(path: string): Promise<DirectoryEntry[]> {
+    this.paths ??= workingTreePaths(this.workspace);
+    const paths = await this.paths;
+    const entries = await super.readDirectory(path);
+    return paths ? entries.filter((entry) => paths.has(entry.path)) : entries;
+  }
+}
+
+async function workingTreePaths(
+  root: string,
+): Promise<Set<string> | undefined> {
+  let files: string[];
+  try {
+    files = await listGitFiles(root, [
+      "--cached",
+      "--others",
+      "--exclude-standard",
+    ]);
+  } catch (error) {
+    const { code, stderr } = error as {
+      code?: number | string;
+      stderr?: string;
+    };
+    if (
+      code === "ENOENT" ||
+      (code === 128 && stderr?.startsWith("fatal: not a git repository"))
+    )
+      return undefined;
+    throw error;
+  }
+  const paths = new Set<string>();
+  for (const file of files) {
+    let path = file.replace(/\/$/, "");
+    while (path !== "." && !paths.has(path)) {
+      paths.add(path);
+      path = posix.dirname(path);
+    }
+  }
+  return paths;
+}
+
+async function listGitFiles(root: string, args: string[]): Promise<string[]> {
+  const { stdout } = await execFileAsync(
+    "git",
+    ["--literal-pathspecs", "ls-files", "-z", ...args],
+    {
+      cwd: root,
+      env: { ...process.env, LC_ALL: "C" },
+      maxBuffer: 50 * 1024 * 1024,
+    },
+  );
+  return stdout.split("\0").filter(Boolean);
 }
 
 function directoryPrefix(path: string): string {

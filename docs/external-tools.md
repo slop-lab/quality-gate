@@ -69,6 +69,40 @@ diagnostic/fix commands for detailed formatting output. QG's HTML-comment
 suppressions apply to located diagnostics (such as ESLint messages in markup);
 unlocated format failures use project/path configuration or tool-native ignores.
 
+### CSS lint findings in shared checks
+
+Biome lint findings are not QG formatting findings. For example,
+`noDescendingSpecificity` compared `.empty-state h2` and `dialog h2` in Wikai
+because they share a selector tail. Only scope the dialog rule to its actual
+title positions after checking that the two selectors cannot match the same
+element. Use the following selector to match both title positions without
+raising specificity:
+
+```css
+dialog h2:where(dialog > form > h2, dialog > form > header > h2) {
+  margin: 4px 0 0;
+}
+```
+
+The form `dialog > form > :is(h2, header > h2)` from the Wikai reproduction
+misses headings inside a header: the outer `>` still requires the heading itself
+to be a direct child of the form. Keep the lint rule enabled for real overlaps.
+
+Do not blindly apply the unsafe `noImportantStyles` fix. Removing `!important`
+from `[hidden] { display: none !important; }` lets a later equally specific
+`.entry { display: grid; }` reveal hidden entries. Keep `[hidden]` as a normal
+rule and restrict the conflicting layout selectors to visible targets, for
+example `.entry:where(:not([hidden]))`. The `:where()` clause preserves the
+layout selector's specificity. Apply the same guard to affected dialog controls.
+
+Run the Wikai cascade regression with Debian Chromium in a disposable local
+environment. It uses only test-generated HTML and disables Chromium's sandbox
+to support container runs:
+
+```sh
+CHROMIUM_EXECUTABLE=/usr/bin/chromium node --test scripts/wikai-css.test.mjs
+```
+
 ## Options
 
 | Option | Meaning |

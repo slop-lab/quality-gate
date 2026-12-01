@@ -22,11 +22,17 @@ qg check --working-tree
 qg check --format json
 ```
 
-The default scan mode is `changed`, unless the root config sets
-`scan.defaultMode`. By default, the CLI selects staged paths and reads rule
-filesystem inputs from the Git index. Configuration files are loaded from the
-working tree. Use `--full` for a repository-wide working tree scan.
-Staged selection checks each changed file in full, rather than only added or modified diff lines.
+The default scan mode is `changed`: the CLI selects staged paths and reads
+their contents from the Git index. Staged selection checks each changed file
+in full, not just the changed lines. Configuration files are loaded from the
+working tree.
+
+Use `--full` or set `scan.defaultMode: full` in the root config to scan the
+working tree under the selected root. Built-in rule traversal skips untracked
+paths ignored by Git, but still considers tracked paths and nonignored untracked
+paths. Outside Git, traversal does not apply Git ignore rules. Rule-specific
+exclusions still apply. This selection does not change which files external
+checks inspect.
 
 Supported options:
 
