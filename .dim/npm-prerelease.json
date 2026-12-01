@@ -1,0 +1,3 @@
+{
+  "argv": ["node", "scripts/pack-dim-prerelease.mjs"]
+}

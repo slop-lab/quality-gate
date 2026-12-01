@@ -20,7 +20,7 @@ Start with `docs/repository-checks.md` for the local commands and CI stages.
 
 ## Files
 
-- `.dim/`: Native DIM source CI jobs.
+- `.dim/`: Native DIM source CI jobs and internal prerelease recipe.
 - `.editorconfig`: Editor defaults.
 - `.gitattributes`: Repository line endings.
 - `.gitignore`: Local and generated paths excluded from Git.

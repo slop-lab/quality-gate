@@ -2,6 +2,7 @@
 // cspell:words userconfig globalconfig
 import { execFileSync } from "node:child_process";
 import {
+  chmodSync,
   copyFileSync,
   lstatSync,
   mkdirSync,
@@ -159,16 +160,23 @@ function pack(pkg, stage) {
       throw new Error(`Missing packaged entry for ${manifest.name}: ${path}`);
     }
   }
+  const bins = new Set(
+    Object.values(manifest.bin ?? {}).map((path) => path.replace(/^\.\//, "")),
+  );
   for (const file of files) {
     const source = join(dir, file);
     if (!lstatSync(source).isFile())
       throw new Error(`Not a regular file: ${source}`);
-    copyFileSync(source, join(cwd, file));
+    const target = join(cwd, file);
+    copyFileSync(source, target);
+    // npm pack preserves source permission bits, even with a fixed timestamp.
+    chmodSync(target, bins.has(file) ? 0o755 : 0o644);
   }
   writeFileSync(
     join(cwd, "package.json"),
     `${JSON.stringify(manifest, null, 2)}\n`,
   );
+  chmodSync(join(cwd, "package.json"), 0o644);
   const expected = [...files, "package.json"].sort();
   const args = [
     "pack",

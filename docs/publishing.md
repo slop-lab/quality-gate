@@ -19,6 +19,19 @@ Use Node.js 24 or later, the pinned pnpm, and approved internal dependency
 and audit routes. Keep public egress blocked. An unavailable audit or a failed
 check blocks acceptance; the artifact smoke below is not a release gate pass.
 
+### Automatic registration from protected commits
+
+DIM reads `.dim/npm-prerelease.json` on protected revisions. Its recipe runs
+`scripts/pack-dim-prerelease.mjs` in the clean source checkout, installs the
+locked dependencies through the builder's mirror, and builds all packages.
+The script uses `DIM_NPM_SOURCE_SHA` for the versions and `gitHead` and puts
+only `.tgz` files in the empty directory at `DIM_NPM_OUT`. It does not publish
+or use registry credentials. Replaying the recipe for the same commit with
+the same toolchain should produce identical archive bytes.
+
+The manual pack procedure below also produces the metadata used by the local
+consumer checks. It does not register anything.
+
 ### Package and inspect
 
 ```sh
@@ -39,6 +52,7 @@ version and sets `package/package.json` `gitHead` to the full SHA. It pins
 same-owner dependencies to the sibling archive's exact version, including
 optional, peer, and development dependencies. Stable source manifests and the
 workspace lockfile do not change.
+Archive file modes are fixed: executables are `0755`, other files are `0644`.
 
 `plan.json` lists all 19 archives and exact pins in runtime dependency order.
 The six packages in the `setup-c` CLI closure are `@slop-lab/qg`,

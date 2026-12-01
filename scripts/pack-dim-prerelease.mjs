@@ -1,0 +1,65 @@
+// @ts-check
+import { execFileSync } from "node:child_process";
+import {
+  constants,
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const sha = process.env.DIM_NPM_SOURCE_SHA;
+const output = process.env.DIM_NPM_OUT;
+if (!sha || !/^[0-9a-f]{40}$/.test(sha) || !output) {
+  throw new Error("Set DIM_NPM_SOURCE_SHA and DIM_NPM_OUT");
+}
+const destination = realpathSync(output);
+if (readdirSync(destination).length) {
+  throw new Error("DIM_NPM_OUT must be an empty directory");
+}
+
+// Use the builder's configured dependency mirror and the workspace lockfile.
+const { packageManager } = JSON.parse(
+  readFileSync(join(root, "package.json"), "utf8"),
+);
+for (const task of ["install", "build"]) {
+  execFileSync(
+    "npm",
+    [
+      "exec",
+      "--yes",
+      `--package=${packageManager}`,
+      "--",
+      process.execPath,
+      "scripts/run-task.mjs",
+      task,
+    ],
+    { cwd: root, stdio: "inherit" },
+  );
+}
+
+const stage = mkdtempSync(join(tmpdir(), "qg-dim-pack-"));
+try {
+  execFileSync(process.execPath, ["scripts/pack-internal.mjs", sha, stage], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  // DIM accepts only regular archives, not the local packer's metadata files.
+  for (const entry of readdirSync(stage, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".tgz")) {
+      copyFileSync(
+        join(stage, entry.name),
+        join(destination, entry.name),
+        constants.COPYFILE_EXCL,
+      );
+    }
+  }
+} finally {
+  rmSync(stage, { recursive: true, force: true });
+}
