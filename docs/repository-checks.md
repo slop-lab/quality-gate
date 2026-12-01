@@ -85,3 +85,96 @@ previews include all public packages, and never publish them.
 
 `just audit` runs `pnpm audit` separately and exposes its output and exit
 status. Use it for manual or scheduled audits; it is not part of the merge gate.
+
+## Consumer rule regression
+
+<!-- cspell:words esac lrad mktemp -->
+
+The offline fixture test runs in `just test` and `just ci`. It builds no
+consumer project and needs no consumer clone, registry, or prior QG build.
+After `just build`, run it by itself with:
+
+```sh
+node --test scripts/consumer-regression.test.mjs
+```
+
+The fixtures model tracked generated reports (AKB), path exclusions
+(Knowledge Atlas), generated Cargo lockfiles (DCM), Markdown link coordinates
+(Wikai), and directory-scoped companion exclusions (LRAD CC). Each also has
+authored input that must still be diagnosed. Review the exact expected
+diagnostics before changing the fixture snapshots.
+
+### Compare two builds
+
+Build the baseline in a temporary directory so its dependencies and build
+outputs do not replace the candidate's. The baseline below is the QG source
+used for Wikai's reviewed archives and supports its active rule configuration.
+Dependency installation can require the network; the fixture comparison needs
+only the two built CLIs and Git.
+
+```sh
+baseline=$(mktemp -d)
+git archive 019f454ab47da25aa3bbb1eb931c67868afabd98 | tar -x -C "$baseline"
+(cd "$baseline" && pnpm install --frozen-lockfile && just build)
+just build
+node scripts/consumer-regression.mjs --baseline "$baseline/packages/cli/dist/index.mjs"
+```
+
+The JSON report compares `check --full --rules-only --format json` for each
+case. It ignores output order but preserves duplicate diagnostics, path,
+start and end coordinates, rule, severity, and message. It reports elapsed
+wall time per invocation and a median of three samples by default, alternating
+which CLI runs first. Timings are observations, not pass thresholds. Use
+`--runs 1` for a single comparison. Exit `0` means identical diagnostics,
+`1` means a diagnostic changed, and `2` means a scan or setup failed. QG's own
+exit `1` with valid diagnostics is a successful scan, not a setup failure.
+
+Against this baseline, the fixture comparison reports two expected removals:
+the line-limit finding on generated `Cargo.lock` and the missing companion
+inside the scoped `.run` directory. Both were false positives fixed on `main`;
+the authored file and directories outside the exclusion still produce findings.
+The lockfile removal also occurs in the real DCM `main` checkout at
+`faccaa270d408b1ced92f60eb417e1f030f96174`; its `development` branch already
+declares `Cargo.lock` as generated.
+
+### Compare actual DIM consumers
+
+Use the read-only addresses returned by `dim-workspace repositories`. Clone
+into temporary directories, not into this working tree. The configured
+consumer branches used for the comparison are:
+
+| Directory | Branch | Revision |
+| --- | --- | --- |
+| `akb` | `development` | `4101eeb2f49cacb103a84ec40847415cb53f42e1` |
+| `knowledge-atlas` | `main` | `354db6421880a432859faf98d8225edf26169399` |
+| `dcm` | `development` | `0336828cd7113fa8803e6f9558c0abaea7129803` |
+| `wikai` | `main` | `88686ff4687219ceb27523d234bdfc2db3a29284` |
+| `lrad-cc` | `development` | `e9e1afb20bb78fde2590316925eaf7aa9c7bfb4f` |
+
+For example, after confirming the addresses in the catalog:
+
+```sh
+repos=$(mktemp -d)
+for name in akb knowledge-atlas dcm wikai lrad-cc; do
+  case "$name" in knowledge-atlas|wikai) branch=main ;; *) branch=development ;; esac
+  git -c protocol.version=0 clone --branch "$branch" "dim://$name/main" "$repos/$name" || break
+done
+```
+
+For exact replay, detach the temporary clones at the listed revisions. Keep
+the same installed providers and tools for both scans. For the comparison
+above, link this checkout's built `packages/rules-js` as
+`node_modules/@slop-lab/qg-rules-js` in AKB and LRAD CC, in `.dim/qg` for
+Knowledge Atlas, and in `web` for DCM. Use `npm ci --ignore-scripts --no-audit
+--no-fund` in Wikai to install its locked rule providers and formatter tools.
+Use each consumer's required toolchain when available; a tool validation error
+can appear as a diagnostic even when the CLI itself produces valid JSON.
+
+```sh
+node scripts/consumer-regression.mjs --baseline "$baseline/packages/cli/dist/index.mjs" --repos "$repos"
+```
+
+The report includes the five checkout revisions. Run only on disposable,
+clean, trusted clones without a QG daemon: QG can load local providers and
+their tools and may set up a local Git hook. This comparison does not run
+consumer command or test checks, or change their tracked files.

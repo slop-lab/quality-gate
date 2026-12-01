@@ -1,0 +1,96 @@
+{
+  "akb": {
+    "files": {
+      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nartifacts:\n  generated:\n    include: ['**/reports/**']\nrules:\n  files/max-lines: [error, {limit: 6, warningLimit: 6}]\n",
+      "README.md": "# AKB\n",
+      "docs/notes.txt": "One\nTwo\nThree\nFour\nFive\nSix\nSeven\n",
+      "reports/detail.txt": "One\nTwo\nThree\nFour\nFive\nSix\nSeven\n"
+    },
+    "expected": [
+      {
+        "ruleId": "files/max-lines",
+        "severity": "error",
+        "message": "File has 7 lines; error threshold is 6.",
+        "path": "docs/notes.txt"
+      }
+    ]
+  },
+  "knowledge-atlas": {
+    "files": {
+      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nartifacts:\n  generated:\n    include: ['output/**']\nrules:\n  files/allowed-path: [error, {files: ['**/*.txt'], ignoredPaths: ['output/**'], allowedPatterns: ['sources/[a-z]+\\.txt']}]\n",
+      "README.md": "# Knowledge Atlas\n",
+      "sources/entry.txt": "Source registry entry.\n",
+      "sources/entry-2.txt": "Unexpected source name.\n",
+      "output/entry-2.txt": "Generated from source.\n"
+    },
+    "expected": [
+      {
+        "ruleId": "files/allowed-path",
+        "severity": "error",
+        "message": "File path \"sources/entry-2.txt\" must match one of the allowed patterns: sources/[a-z]+\\.txt.",
+        "path": "sources/entry-2.txt"
+      }
+    ]
+  },
+  "dcm": {
+    "files": {
+      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nrules:\n  files/max-lines: [error, {limit: 3, warningLimit: 3}]\n",
+      "README.md": "# DCM\n",
+      "Cargo.lock": "version = 4\n\n[[package]]\nname = \"example\"\nversion = \"0.1.0\"\n",
+      "src/main.rs": "fn main() {\n    let first = 1;\n    let second = 2;\n    println!(\"{}\", first + second);\n}\n"
+    },
+    "expected": [
+      {
+        "ruleId": "files/max-lines",
+        "severity": "error",
+        "message": "File has 5 lines; error threshold is 3.",
+        "path": "src/main.rs"
+      }
+    ]
+  },
+  "wikai": {
+    "files": {
+      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nrules:\n  docs/valid-reference: [error, {referenceStyle: markdown-links}]\n",
+      "README.md": "# Wikai\n",
+      "docs/help.md": "# Help\n\nSee [the guide](guide.md) or [the missing page](missing.md).\n",
+      "docs/guide.md": "# Guide\n"
+    },
+    "expected": [
+      {
+        "ruleId": "docs/valid-reference",
+        "severity": "error",
+        "message": "Local Markdown target does not exist: missing.md (resolved to docs/missing.md).",
+        "path": "docs/help.md",
+        "line": 3,
+        "column": 30,
+        "endLine": 3,
+        "endColumn": 40
+      }
+    ]
+  },
+  "lrad-cc": {
+    "files": {
+      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nrules:\n  files/required-companions:\n    severity: error\n    options:\n      directories: ['apps/**']\n      policies:\n        - when: {anyOf: ['*']}\n          files: [DIRECTORY.md]\n",
+      "README.md": "# Stream layout\n",
+      "apps/stream/.qg.yaml": "rules:\n  files/required-companions: [error, {ignoredDirectories: ['.run']}]\n",
+      "apps/stream/DIRECTORY.md": "# Stream files\n",
+      "apps/stream/.run/index.md": "# Generated test page\n",
+      "apps/stream/.run-notes/index.md": "# Authored notes\n",
+      "apps/other/.run/index.md": "# Different policy\n"
+    },
+    "expected": [
+      {
+        "ruleId": "files/required-companions",
+        "severity": "error",
+        "message": "Required file apps/other/.run/DIRECTORY.md is missing.",
+        "path": "apps/other/.run/DIRECTORY.md"
+      },
+      {
+        "ruleId": "files/required-companions",
+        "severity": "error",
+        "message": "Required file apps/stream/.run-notes/DIRECTORY.md is missing.",
+        "path": "apps/stream/.run-notes/DIRECTORY.md"
+      }
+    ]
+  }
+}
