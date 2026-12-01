@@ -11,215 +11,145 @@ installation from the checked-in lockfile.
 For internal candidates, use the procedure below. The rest of this runbook is
 for public releases only.
 
-## Internal prerelease: direct-438
+## DIM internal prerelease
 
-Build the reviewed work commit based on
-`bdf04fd1e740fc21e1b1f14f4cad9dd2b2a3e9f2`. Do not use the public release
-script, public registry, public Git remote, or source CI bootstrap for this
-run. Only the normal work-branch handoff is in scope. No publish, tag, merge,
-or protected ref change is part of preparation.
+Use a fresh checkout of the reviewed commit in the approved DIM producer
+workspace. Set `sha` to the full reviewed SHA before running these commands.
+Use Node.js 24 or later, the pinned pnpm, and approved internal dependency
+and audit routes. Keep public egress blocked. An unavailable audit or a failed
+check blocks acceptance; the artifact smoke below is not a release gate pass.
 
 ### Package and inspect
 
-Use Node.js 24 or later and the pinned pnpm from the repository. Provision
-dependencies and the audit service through approved internal routes or caches.
-Use an environment with public egress blocked. Keep the frozen lockfile and
-all existing release checks; missing dependencies or audit access block release.
-Run from a clean checkout of the intended commit:
-
 ```sh
-node scripts/pack-internal.mjs --plan
+set -eu
+: "${sha:?set the full reviewed SHA}"
+node scripts/pack-internal.mjs "$sha" --plan
 pnpm install --frozen-lockfile
 just release-check
 artifacts=$(mktemp -d)
-node scripts/pack-internal.mjs "$artifacts"
+node scripts/pack-internal.mjs "$sha" "$artifacts"
 ```
 
-The plan lists all 19 packages, archive names, and exact dependency pins in
-runtime dependency order. Each archive advances the source patch and adds
-`-internal.438`. No source manifest, workspace lockfile, or public package is
-changed. Package names below share the `@slop-lab/` scope.
+Do not reuse distribution outputs from another checkout or commit. The pack
+tool requires clean `HEAD` at `sha`. It stages only the built distribution
+files, manifest, README, and license outside the checkout. In that stage it
+appends `-pre` plus the first 12 lowercase SHA characters to each tracked base
+version and sets `package/package.json` `gitHead` to the full SHA. It pins
+same-owner dependencies to the sibling archive's exact version, including
+optional, peer, and development dependencies. Stable source manifests and the
+workspace lockfile do not change.
 
-| Packages | Version | Internal runtime dependencies |
-| --- | --- | --- |
-| `qg-core` | `0.1.2-internal.438` | None |
-| `qg-rules-files`, `qg-rules-git`, `qg-check-runner` | `0.1.2-internal.438` | `qg-core` at `0.1.2-internal.438` |
-| `qg-rules-recommended` | `0.1.2-internal.438` | `qg-core`, `qg-rules-files`, `qg-rules-git` at `0.1.2-internal.438` |
-| `qg` | `0.1.2-internal.438` | `qg-core`, `qg-rules-recommended`, `qg-check-runner` at `0.1.2-internal.438` |
-| `qg-check-cargo`, `qg-check-jest`, `qg-check-node-test`, `qg-check-unittest`, `qg-check-vitest`, `qg-rule-testing`, `qg-rules-akb`, `qg-rules-cspell`, `qg-rules-js`, `qg-stdin-adapter` | `0.1.1-internal.438` | `qg-core` at `0.1.2-internal.438` |
-| `qg-rules-biome`, `qg-rules-eslint`, `qg-rules-prettier` | `0.1.1-internal.438` | `qg-core` at `0.1.2-internal.438`; `qg-stdin-adapter` at `0.1.1-internal.438` |
+`plan.json` lists all 19 archives and exact pins in runtime dependency order.
+The six packages in the `setup-c` CLI closure are `@slop-lab/qg`,
+`@slop-lab/qg-core`, `@slop-lab/qg-check-runner`, `@slop-lab/qg-rules-files`,
+`@slop-lab/qg-rules-git`, and `@slop-lab/qg-rules-recommended`. Each uses base
+`0.1.1` for this candidate. The plan also lists the remaining check adapters,
+rule packages, test utility, and stdin adapter with their own base versions.
 
-The unchanged gate runs the normal `prepack` builds. The internal tool stages
-only built distribution files, the manifest, README, and license. It does not
-run source build scripts again inside the staged package. It compares the
-offline pack dry run to the real archive by file list and integrity. Review
-`plan.json`, `pack.json`, and the archives from the same source commit. Reject
-missing entrypoints, tests, `.env`, `.npmrc`, keys, credentials, or unexpected
-files. Scan archive contents, including bundled code and source maps, with the
-approved secret scanner before handoff. A path check is not a content scan.
-Keep registry configuration, scanner logs, and credentials outside the archive
-and Git. Do not include the private root package.
-Archive manifests use a reserved, non-routable registry by default. Only the
-approved operator route may supply a real write endpoint.
+Compare each archive with `pack.json` and its dry-run file list. Check the
+actual packed manifest for `name`, `version`, `gitHead`, and exact sibling
+pins. Reject missing entrypoints, unexpected files, the private workspace
+root, tests, `.env`, `.npmrc`, and `node_modules`. Scan archive contents,
+including source maps, with the approved secret scanner. Keep registry
+config, logs, and credentials out of Git and the archives.
 
-### Install the exact tarballs outside the workspace
+### Install the CLI closure from local archives
 
-Set `QG_INTERNAL_REGISTRY` to the operator-approved npm read URL, ending with
-`/`. It must serve approved third-party dependencies too, unless those are
-already in the offline cache. Use an authorized read-only npm user config at
-`QG_READER_NPMRC`. The config must route `@slop-lab` to that same internal URL.
-Run in a clean shell without inherited npm registry overrides or credentials.
-No alternate registry, workspace links, or existing npm cache may mask failure.
+Use a disposable project and fresh npm cache outside the checkout. Set
+`QG_DEPENDENCY_CACHE` to the approved internal route for third-party packages.
+Use a clean shell with no npm credentials or inherited registry overrides.
+For this local smoke, block `@slop-lab` registry resolution so missing QG
+archives cannot fall back to a cache or an already registered version.
 
 ```sh
-set -eu
-: "${QG_INTERNAL_REGISTRY:?approved internal npm read URL required}"
-: "${QG_READER_NPMRC:?approved read-only npm config required}"
+: "${QG_DEPENDENCY_CACHE:?approved internal dependency cache required}"
 scratch=$(mktemp -d)
+printf '%s\n' '@slop-lab:registry=http://127.0.0.1:9/' > "$scratch/local.npmrc"
 read_npm() {
-  npm --registry="$QG_INTERNAL_REGISTRY" --userconfig="$QG_READER_NPMRC" \
+  npm --registry="$QG_DEPENDENCY_CACHE" --userconfig="$scratch/local.npmrc" \
     --globalconfig="$scratch/global.npmrc" --cache="$scratch/cache" "$@"
 }
-mkdir "$scratch/tarballs"
-cd "$scratch/tarballs"
+jq -r '.[] | select(.name | IN("@slop-lab/qg", "@slop-lab/qg-core", "@slop-lab/qg-check-runner", "@slop-lab/qg-rules-files", "@slop-lab/qg-rules-git", "@slop-lab/qg-rules-recommended")) | .filename' \
+  "$artifacts/plan.json" > "$scratch/cli-order"
+test "$(wc -l < "$scratch/cli-order")" -eq 6
+mkdir "$scratch/consumer"
+cd "$scratch/consumer"
 read_npm init -y
 set --
-for pkg in core check-runner rules-files rules-git rules-recommended; do
-  set -- "$@" "$artifacts/slop-lab-qg-$pkg-0.1.2-internal.438.tgz"
-done
-read_npm install --save-dev --save-exact --no-audit --no-fund "$@" \
-  "$artifacts/slop-lab-qg-0.1.2-internal.438.tgz"
+while IFS= read -r archive; do
+  set -- "$@" "$artifacts/$archive"
+done < "$scratch/cli-order"
+read_npm install --save-dev --save-exact --no-audit --no-fund "$@"
 read_npm ls --all
 ./node_modules/.bin/qg --help
 ```
 
-All six QG entries in the lockfile must resolve to the local archives
-with the versions and integrity in `pack.json`, with no workspace links, stable
-QG fallback, or unrelated optional QG packages. Then exercise the CLI:
+Require six exact local QG versions and matching integrity in the lockfile.
+Reject workspace links, stable fallbacks, and extra QG packages. Exercise the
+same Markdown reference rule used by `setup-c`, without changing that project:
 
 ```sh
 git init
-printf '# Smoke\n' > README.md
 printf '* text=auto eol=lf\n' > .gitattributes
-./node_modules/.bin/qg hooks install
-./node_modules/.bin/qg rules --format json > "$scratch/rules.json"
-git add package.json package-lock.json README.md .gitattributes
-./node_modules/.bin/qg run-hook pre-commit
-./node_modules/.bin/qg check --full
-```
-
-Expect default Git and file rules and no optional JS rules. Use a second clean
-consumer to install all 19 archives and exercise the optional JS preset and
-test utility alongside the CLI:
-
-```sh
-mkdir "$scratch/optional"
-cd "$scratch/optional"
-read_npm init -y
-read_npm install --save-dev --save-exact --no-audit --no-fund "$artifacts"/*.tgz
-read_npm ls --all
-git init
-printf '# Optional smoke\n' > README.md
-printf '* text=auto eol=lf\n' > .gitattributes
-printf 'presets: [js]\n' > .qg.yaml
-./node_modules/.bin/qg hooks install
-printf 'export const value = 1;\n' > probe.js
-if ./node_modules/.bin/qg check --full > "$scratch/js-check.log" 2>&1; then
-  echo 'Expected the optional JS rule to reject probe.js' >&2
+printf 'rules:\n  docs/valid-reference:\n    options:\n      referenceStyle: markdown-links\n' > .qg.yaml
+printf '# Smoke\n\n[Broken](missing.md)\n' > README.md
+if ./node_modules/.bin/qg check --full --format json > "$scratch/negative.json"; then
+  echo 'Expected the broken Markdown link to fail' >&2
   exit 1
 fi
-grep -F 'js/require-ts-check' "$scratch/js-check.log"
-printf '// @ts-check\nexport const value = 1;\n' > probe.js
+jq -e 'any(.diagnostics[]; .ruleId == "docs/valid-reference" and .severity == "error")' "$scratch/negative.json"
+printf '# Smoke\n' > README.md
 ./node_modules/.bin/qg check --full
-node --input-type=module -e 'import {createFixture, runRule, assertDiagnostic} from "@slop-lab/qg-rule-testing"; if (![createFixture, runRule, assertDiagnostic].every(value => typeof value === "function")) process.exitCode = 1'
 ```
 
-### Authorized operator only: mirror delivery and consumer acceptance
+### Register through DIM and verify consumer access
 
-Do not run these writes from the preparation workspace. Verify the mirror
-binding, write approval for the full source SHA and all package names, and
-unused versions before any write. A 403, a collision, an unexpected registry,
-or missing authorization is a stop. Never republish different bytes for the
-same name and version. Use a restricted `internal` channel, never `latest`.
-
-On DIM, use the host's approved `npm-prerelease` registration flow. Run
-`dim-npm-pre --help` on the approved operator environment and submit each
-verified archive with the full source SHA, in `plan.json` order. The bridge
-service URL is not itself a confirmed npm registry URL. Do not substitute an
-npm publish against the bridge or try to acquire its credentials.
-
-If the approved internal mirror explicitly offers npm-compatible writes, use
-the following instead, from a clean operator shell with egress restricted to
-the approved mirror. `QG_WRITE_NPMRC` must bind `@slop-lab` only to that mirror.
-The `pack.json` integrity and local smoke receipts must match the actual files.
+Only the enrolled producer may run the DIM command after review and a passing
+release gate. Confirm the workspace binding, exact archive bytes, and source
+SHA before any registration. Do not run registration as part of preparation or
+from Native CI. Stop on a 403 or 409. An identical retry must reuse the same
+archive bytes and SHA. Record the response's archive URL and integrity; a URL
+is evidence, not a dependency specifier.
 
 ```sh
 set -eu
-: "${QG_INTERNAL_REGISTRY:?approved internal npm write URL required}"
-: "${QG_WRITE_NPMRC:?approved mirror write config required}"
-: "${artifacts:?verified archive directory required}"
-operator_scratch=$(mktemp -d)
-cd "$operator_scratch"
-jq -r '.[].filename' "$artifacts/plan.json" > order
+: "${sha:?set the full reviewed SHA}"
+: "${artifacts:?set the verified archive directory}"
+order=$(mktemp)
+jq -e --arg sha "$sha" 'length == 19 and all(.[]; .gitHead == $sha)' "$artifacts/plan.json" > /dev/null
+jq -r '.[].filename' "$artifacts/plan.json" > "$order"
 while IFS= read -r archive; do
-  npm publish "$artifacts/$archive" --registry="$QG_INTERNAL_REGISTRY" \
-    --userconfig="$QG_WRITE_NPMRC" --globalconfig="$operator_scratch/global.npmrc" \
-    --access=restricted --tag=internal
-done < order
+  tgz="$artifacts/$archive"
+  dim-npm-pre register "$tgz" "$sha"
+done < "$order"
+rm "$order"
 ```
 
-After propagation, use a new directory and fresh npm cache under the actual
-consumer identity (read-only), not the publisher identity. Using the read
-configuration and function above, reset `scratch` to a fresh path first:
+Use the approved private HTTPS read origin for the `@slop-lab` scope, with its
+trusted CA and no npm write credentials. Keep third-party traffic on the
+approved internal dependency route. Verify the exact CLI name and version from
+`plan.json` with `npm view`, then create and review an npm lockfile for that
+exact version. No dist-tag, URL, or local archive specifier in the mirror lock.
+Verify all six QG entries against the registered origins and `pack.json`
+integrity. With a new empty npm cache, run `npm ci --include=dev --no-audit
+--no-fund` using that lockfile and repeat the CLI checks above. Keep the full
+SHA, versions, integrity, exit status, and sanitized logs.
 
-```sh
-scratch=$(mktemp -d)
-mkdir "$scratch/mirror"
-cd "$scratch/mirror"
-read_npm init -y
-read_npm view @slop-lab/qg@0.1.2-internal.438 version dependencies dist.integrity --json
-read_npm install --save-dev --save-exact --no-audit --no-fund @slop-lab/qg@0.1.2-internal.438
-read_npm ls --all
-./node_modules/.bin/qg --help
-```
+For the reported `setup-c` 403, keep acceptance blocked. Ask the mirror owner
+to confirm the effective read origin and allowlist for that consumer. Under
+the intended consumer route and TLS policy, verify exact-version metadata and
+run the clean locked install in a disposable copy, not in the project. Report
+whether metadata or archive fetch failed, the package/version, status, and
+request ID if present. Do not switch identities, weaken TLS or permissions, or
+change `setup-c` to make the install pass. Live registration and acceptance
+are tracked separately in case #440.
 
-For acceptance, compare each target's mirror version and integrity with
-`pack.json`. Confirm the lockfile only uses approved mirror URLs, the six
-expected QG versions resolve without local links or tarballs, and the default
-hook and rule checks pass as above. Repeat the optional check in its own clean
-consumer with exact mirror pins from `plan.json` rather than local files. Keep
-the source SHA, package versions, exit status, verified integrity, and sanitized
-logs. A local tarball pass alone does not prove mirror install or read access.
+### Gate evidence
 
-The reported `setup-c` 403 is not accepted. Before any retest, have the mirror
-owner check the effective registry route, scope, and read entitlement for that
-consumer. With approval, do the exact-version metadata query and clean install
-above in a disposable directory as that same consumer. Record which request
-was denied (metadata or archive), HTTP status, package/version, and request ID
-if available. Redact credentials and private headers. Do not switch identities,
-reuse the publishing token, change policy, point to a public registry, or modify
-the `setup-c` project to make it pass. Acceptance requires a fresh success under
-the intended consumer identity; otherwise record the route as blocked.
-
-### Preparation evidence
-
-After the workspace dependencies became available, TypeScript and tsdown
-built the packages. Lifecycle pack previews and internal dry runs covered all
-19 packages. The internal archives matched their previews by SHA-512 and
-file list. A local check found no credential files or common private-key and
-token signatures in the 136 archive entries; this is not a full secret scan.
-
-Clean npm consumers installed the six CLI archives and all 19 archives,
-respectively. The lockfiles matched the exact local archive versions and
-integrity values. Third-party packages came only from the internal cache.
-CLI help, default rules, the pre-commit hook, and full checks passed. The
-optional JS rule rejected the probe before the directive and passed after
-it; the test utility exports loaded. The first full source gate run lacked
-Cargo. The local retry used checksum-verified Rust tools. Node test subprocesses
-are isolated from the source hook's Git index, so fixture repositories run
-their checks against their own index. The dependency cache returned HTTP 405
-for the audit endpoint; the full release gate is not accepted. No release
-mirror write, mirror-backed install, or `setup-c` retest was performed.
+The candidate audit returned HTTP 405 from the internal dependency cache.
+Audit remains unverified; local archive and CLI checks cannot clear it. No
+live registration or `setup-c` retest is part of this preparation.
 
 ## Transfer the release commit
 

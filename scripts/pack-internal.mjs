@@ -18,8 +18,40 @@ import { fileURLToPath } from "node:url";
 import { findWorkspacePackages } from "./workspace-packages.mjs";
 
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
-const tag = "internal";
-const revision = "438";
+const [sha, output, ...extra] = process.argv.slice(2);
+if (
+  !sha ||
+  !/^[0-9a-f]{40}$/.test(sha) ||
+  !output ||
+  extra.length > 0 ||
+  (output.startsWith("-") && output !== "--plan")
+) {
+  console.error(
+    "Usage: node scripts/pack-internal.mjs <full-reviewed-sha> <empty-output-directory|--plan>",
+  );
+  process.exit(1);
+}
+
+/** @param {string[]} args */
+function git(args) {
+  return execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    env: { PATH: process.env.PATH },
+  }).trim();
+}
+
+function verifyCheckout() {
+  if (git(["rev-parse", "--verify", "HEAD"]) !== sha) {
+    throw new Error("HEAD does not match the reviewed SHA");
+  }
+  if (git(["status", "--porcelain=v1", "--untracked-files=all"])) {
+    throw new Error("Prerelease source checkout must be clean");
+  }
+}
+
+verifyCheckout();
+const suffix = `-pre${sha.slice(0, 12)}`;
 const runtimeFields = [
   "dependencies",
   "optionalDependencies",
@@ -28,16 +60,15 @@ const runtimeFields = [
 const dependencyFields = [...runtimeFields, "devDependencies"];
 const packages = findWorkspacePackages(join(root, "packages")).map((dir) => {
   const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-  const [major, minor, patch, extra] = String(manifest.version).split(".");
+  const base = String(manifest.version);
   if (
     manifest.private ||
     !/^@slop-lab\/qg(?:-[a-z0-9-]+)?$/.test(manifest.name) ||
-    extra !== undefined ||
-    ![major, minor, patch].every((part) => /^\d+$/.test(part ?? ""))
+    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(base)
   ) {
     throw new Error(`Unexpected release package: ${dir}`);
   }
-  const version = `${major}.${minor}.${Number(patch) + 1}-${tag}.${revision}`;
+  const version = `${base}${suffix}`;
   const filename = `${manifest.name.slice(1).replace("/", "-")}-${version}.tgz`;
   return { dir, manifest, version, filename };
 });
@@ -46,16 +77,16 @@ if (byName.size !== packages.length) throw new Error("Duplicate package name");
 
 for (const { manifest, version } of packages) {
   manifest.version = version;
+  manifest.gitHead = sha;
   manifest.publishConfig = {
     access: "restricted",
     registry: "https://npm-prerelease.invalid/",
-    tag,
   };
   // Build lifecycles belong to the source checkout, not to these archives.
   delete manifest.scripts;
   for (const field of dependencyFields) {
     for (const name of Object.keys(manifest[field] ?? {})) {
-      if (!name.startsWith("@slop-lab/qg")) continue;
+      if (!name.startsWith("@slop-lab/")) continue;
       const target = byName.get(name);
       if (!target) throw new Error(`Unplanned dependency ${name}`);
       manifest[field][name] = target.version;
@@ -88,6 +119,7 @@ while (pending.size > 0) {
 const plan = ordered.map(({ manifest, version, filename }) => ({
   name: manifest.name,
   version,
+  gitHead: manifest.gitHead,
   filename,
   ...Object.fromEntries(
     dependencyFields
@@ -183,17 +215,6 @@ function pack(pkg, stage) {
   return archive;
 }
 
-const [output, ...extra] = process.argv.slice(2);
-if (
-  !output ||
-  extra.length > 0 ||
-  (output.startsWith("-") && output !== "--plan")
-) {
-  console.error(
-    "Usage: node scripts/pack-internal.mjs <empty-output-directory|--plan>",
-  );
-  process.exit(1);
-}
 if (output === "--plan") {
   console.log(JSON.stringify(plan, null, 2));
 } else {
@@ -208,6 +229,7 @@ if (output === "--plan") {
   const stage = mkdtempSync(join(destination, ".stage-"));
   try {
     const archives = ordered.map((pkg) => pack(pkg, stage));
+    verifyCheckout();
     for (const { filename } of plan) {
       renameSync(join(stage, filename), join(destination, filename));
     }
