@@ -20,7 +20,11 @@
     "unconfigured",
     "venv",
     "Vitest",
-    "worktrees"
+    "worktrees",
+    "globalconfig",
+    "plaitformer",
+    "userconfig",
+    "wikai"
   ],
   "overrides": [
     {

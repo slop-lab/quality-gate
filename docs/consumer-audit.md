@@ -1,6 +1,6 @@
 # Quality Gate consumer audit
 
-<!-- cspell:words preea longcut lrad novail plaitformer tailnet scrcpy wikai codyssey daiw laaj lllllrad tutair -->
+<!-- cspell:words preea longcut lrad novail tailnet scrcpy codyssey daiw laaj lllllrad tutair -->
 
 Ticket 552. QG baseline: `0e77967` on `main`; the enrolled repository had
 no `development` ref. The Native Git catalog exposed 35 other repositories.
