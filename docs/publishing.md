@@ -217,8 +217,8 @@ git status --short
 for the consumer example tests.
 Bootstrap installs from `pnpm-lock.yaml`, builds the packages, and installs this
 clone's QG pre-commit hook. `release-check` uses `just ci`: build once, run
-the full rule scan, Biome check, tests, and dependency audit in parallel,
-then preview all public npm workspaces.
+the full rule scan, Biome, Markdown lint, and package and script tests in
+parallel, then preview all public npm workspaces.
 
 Repository rules also verify package release metadata and required companion
 files. See [repository checks](repository-checks.md) for the policies exercised

@@ -74,10 +74,14 @@ just test
 just test-examples
 just ci
 just release-check
+just audit
 ```
 
 `just qg` builds the CLI before running it. `just ci` builds once before running
-the full rule scan, Biome, Markdown lint, package and script tests, and dependency audit
-in parallel. The npm dry-run preview follows those checks because its prepack
+the full rule scan, Biome, Markdown lint, and package and script tests in
+parallel. The npm dry-run preview follows those checks because its prepack
 scripts write build output. `just release-check` runs the same gate. Package
 previews include all public packages, and never publish them.
+
+`just audit` runs `pnpm audit` separately and exposes its output and exit
+status. Use it for manual or scheduled audits; it is not part of the merge gate.

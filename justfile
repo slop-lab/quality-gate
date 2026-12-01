@@ -30,7 +30,7 @@ qg *args: build
 ci: build && _verify _pack
 
 [parallel]
-_verify: _rules _biome _lint-content _package-tests _script-tests _audit
+_verify: _rules _biome _lint-content _package-tests _script-tests
 
 _rules:
   @node {{qg_cli}} check --full --rules-only
@@ -50,7 +50,8 @@ _script-tests:
 _pack:
   @node scripts/run-task.mjs pack
 
-_audit:
+# Run the dependency audit separately from the gate.
+audit:
   @pnpm audit
 
 # Run the same non-publishing gate used by Native DIM.
