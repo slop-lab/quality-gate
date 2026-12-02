@@ -53,7 +53,7 @@ test("custom stdin protocols run without any built-in tool registration", async 
   assert.deepEqual((await run()).diagnostics, []);
 });
 
-test("missing executables fail with the custom package's installation guidance", async (t) => {
+test("a missing custom tool gives installation guidance and works once installed locally", async (t) => {
   const fixture = await createFixture({ "input.txt": "text" });
   t.after(() => fixture.cleanup());
   const rule = createStdinRule({
@@ -63,22 +63,45 @@ test("missing executables fail with the custom package's installation guidance",
     packageName: "project-validator",
     binaryName: "project-validator",
     files: ["**/*.txt"],
+    fallbackCommand: fixture.path("missing-tool"),
     validateOptions: () => undefined,
     args: () => [],
-    diagnostics: () => [],
+    diagnostics(path, _options, _input, result) {
+      assert.equal(result.exitCode, 0);
+      return [
+        {
+          ruleId: "project/missing",
+          severity: "error",
+          scope: "file",
+          path,
+          message: result.stdout,
+        },
+      ];
+    },
   });
-  await assert.rejects(
+  const run = () =>
     runQualityGate({
       root: fixture.root,
       mode: "full",
       rules: [rule],
       config: { rules: { "project/missing": "error" } },
-      process: {
-        async exec() {
-          throw new Error("ENOENT");
-        },
-      },
-    }),
-    /Install project-validator locally/,
+    });
+  await assert.rejects(run(), /Install project-validator locally/);
+
+  const installation = "node_modules/project-validator";
+  await fixture.write(
+    `${installation}/package.json`,
+    '{"bin":{"project-validator":"tool.cjs"}}',
+  );
+  await fixture.write(
+    `${installation}/tool.cjs`,
+    `
+if (process.argv.includes('--version')) process.stdout.write('1.0.0');
+else process.stdout.write(require('node:fs').readFileSync(0, 'utf8').toUpperCase());
+`,
+  );
+  assert.deepEqual(
+    (await run()).diagnostics.map(({ path, message }) => [path, message]),
+    [["input.txt", "TEXT"]],
   );
 });

@@ -38,14 +38,16 @@ const publicPackage = createFilePathRule({
       "optionalDependencies",
     ]) {
       for (const [name, version] of Object.entries(manifest[field] ?? {})) {
-        if (typeof version !== "string") continue;
-        if (version.startsWith("workspace:"))
+        if (typeof version === "string" && version.startsWith("workspace:"))
           issues.push(`${field}.${name} must use an npm-publishable version`);
         if (
           name.startsWith(`${context.options.packagePrefix}-`) ||
           name === context.options.packagePrefix
         ) {
-          if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version))
+          if (
+            typeof version !== "string" ||
+            !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)
+          )
             issues.push(`${field}.${name} must use an exact semantic version`);
           const dependencyDirectory =
             name === context.options.packagePrefix

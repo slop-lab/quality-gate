@@ -54,5 +54,6 @@ export const noTrackedLocalFilesRule: Rule<NoTrackedLocalFilesOptions> = {
 
 function isInForbiddenDirectory(path: string, directories: string[]): boolean {
   const segments = path.split("/");
+  segments.pop();
   return directories.some((directory) => segments.includes(directory));
 }

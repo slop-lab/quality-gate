@@ -71,6 +71,22 @@ test("repository provider reports manifest mismatches and unpublished dependency
   assert.match(message, /must use an exact semantic version/);
 });
 
+test("a non-string internal dependency version is rejected even when its workspace manifest exists", async (t) => {
+  const name = "@slop-lab/qg-rules-files";
+  const fixture = await createFixture({
+    ...files({ optionalDependencies: { [name]: null } }),
+    "packages/rules-files/package.json": JSON.stringify({ ...manifest, name }),
+  });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await runRule({ fixture, rule, severity: "error" });
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0]?.path, "packages/core/package.json");
+  assert.match(
+    diagnostics[0]?.message ?? "",
+    /optionalDependencies\..* must use an exact semantic version/,
+  );
+});
+
 test("a root metadata change rechecks unchanged workspace manifests", async (t) => {
   const fixture = await createFixture(files());
   t.after(() => fixture.cleanup());

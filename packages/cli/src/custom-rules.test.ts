@@ -139,6 +139,17 @@ console.log(JSON.stringify({ diagnostics: [{ ruleId: request.ruleId,
       hooks: { preCommit: { installation: "off" } },
     }),
   );
+  const catalog = await exec(
+    process.execPath,
+    [cli, "rules", "--format", "json"],
+    { cwd: root },
+  );
+  assert.ok(
+    JSON.parse(catalog.stdout).some(
+      (rule: { id: string; defaultEnabled?: boolean }) =>
+        rule.id === "project/snapshot" && rule.defaultEnabled === false,
+    ),
+  );
   await writeFile(join(root, "source.ts"), "index snapshot");
   await exec("git", ["add", "."], { cwd: root });
   await writeFile(join(root, "source.ts"), "worktree snapshot");
@@ -160,4 +171,109 @@ console.log(JSON.stringify({ diagnostics: [{ ruleId: request.ruleId,
       },
     );
   }
+
+  await t.test(
+    "current behavior (Q1): staged checks use worktree rule configuration",
+    async () => {
+      await writeFile(
+        join(root, ".qg.yaml"),
+        JSON.stringify({
+          ruleModules: ["./qg-provider.mjs"],
+          rules: Object.fromEntries(
+            recommendedRules.map((rule) => [rule.metadata.id, "off"]),
+          ),
+          hooks: { preCommit: { installation: "off" } },
+        }),
+      );
+      const { stdout } = await exec(
+        process.execPath,
+        [cli, "run-hook", "pre-commit", "--format", "json"],
+        { cwd: root },
+      );
+      const { diagnostics, changes } = JSON.parse(stdout);
+      assert.deepEqual(diagnostics, []);
+      assert.ok(
+        changes.some((change: { path: string }) => change.path === "source.ts"),
+      );
+    },
+  );
+});
+
+test("current behavior (Q2): ref selection uses the merge base, but rules read the worktree", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-ref-snapshot-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args: string[]) => exec("git", args, { cwd: root });
+  const commit = () =>
+    git(
+      "-c",
+      "user.name=QG Test",
+      "-c",
+      "user.email=qg@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "snapshot",
+    );
+  await git("init", "--quiet", "--initial-branch=base");
+  await writeFile(
+    join(root, ".qg.yaml"),
+    JSON.stringify({
+      rules: {
+        ...Object.fromEntries(
+          recommendedRules.map((rule) => [rule.metadata.id, "off"]),
+        ),
+        "files/max-line-length": "warning",
+      },
+      hooks: { preCommit: { installation: "off" } },
+    }),
+  );
+  const [oldPath, newPath] =
+    process.platform === "win32"
+      ? ["before.txt", "after.txt"]
+      : ["이전\tname.txt", "다음\nname.txt"];
+  await writeFile(join(root, oldPath), "ok\n");
+  await writeFile(join(root, "base-only.txt"), "ok\n");
+  await git("add", ".");
+  await commit();
+  await git("branch", "topic");
+  await writeFile(join(root, "base-only.txt"), "b".repeat(501));
+  await git("add", "base-only.txt");
+  await commit();
+  await git("switch", "--quiet", "topic");
+  await git("mv", "--", oldPath, newPath);
+  await commit();
+  await git("switch", "--quiet", "base");
+  await writeFile(join(root, newPath), "x".repeat(501));
+
+  const run = (head: string) =>
+    exec(
+      process.execPath,
+      [
+        cli,
+        "check",
+        "--changed",
+        "--base",
+        "base",
+        "--head",
+        head,
+        "--format",
+        "json",
+      ],
+      { cwd: root },
+    );
+  const { stdout, stderr } = await run("topic");
+  const { changes, diagnostics } = JSON.parse(stdout);
+  assert.equal(stderr, "");
+  assert.deepEqual(changes, [
+    { status: "renamed", path: newPath, oldPath, similarity: 100 },
+  ]);
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0].ruleId, "files/max-line-length");
+  assert.equal(diagnostics[0].path, newPath);
+  assert.equal(diagnostics[0].severity, "warning");
+  await assert.rejects(run("missing-ref"), {
+    code: 2,
+    stdout: "",
+    stderr: /missing-ref/,
+  });
 });

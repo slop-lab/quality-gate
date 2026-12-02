@@ -25,6 +25,60 @@ test("file limit rules report bytes, line length, and line count", async (t) => 
   }
 });
 
+test("a full scan measures UTF-8 bytes separately from line characters at their default limits", async (t) => {
+  const fixture = await createFixture({
+    "at-byte-limit.txt": `${"é".repeat(499_999)}\n\n`,
+    "over-byte-limit.txt": `${"é".repeat(500_000)}\n`,
+    "line-boundary.txt": `${"é".repeat(500)}\r\n${"é".repeat(501)}\r\n`,
+  });
+  t.after(() => fixture.cleanup());
+  const result = await runQualityGate({
+    root: fixture.root,
+    mode: "full",
+    rules: [maxBytesRule, maxLineLengthRule],
+    config: {
+      rules: {
+        "files/max-line-length": [
+          "error",
+          { ignoredPaths: ["*-byte-limit.txt"] },
+        ],
+      },
+    },
+  });
+  assert.deepEqual(
+    result.diagnostics.map(({ ruleId, path, line }) => [ruleId, path, line]),
+    [
+      ["files/max-bytes", "over-byte-limit.txt", undefined],
+      ["files/max-line-length", "line-boundary.txt", 2],
+    ],
+  );
+});
+
+test("line limits skip a NUL at byte 8000 but not at byte 8001; byte limits check both", async (t) => {
+  const fixture = await createFixture({
+    "inside.txt": `${"x".repeat(7_999)}\0\nend`,
+    "outside.txt": `${"x".repeat(8_000)}\0\nend`,
+  });
+  t.after(() => fixture.cleanup());
+  for (const [rule, limit, paths] of [
+    [maxBytesRule, 8_000, ["inside.txt", "outside.txt"]],
+    [maxLineLengthRule, 500, ["outside.txt"]],
+    [maxLinesRule, 1, ["outside.txt"]],
+  ] as const) {
+    const result = await runRule({
+      fixture,
+      rule,
+      mode: "full",
+      severity: "error",
+      options: { limit },
+    });
+    assert.deepEqual(
+      result.diagnostics.map(({ path }) => path),
+      paths,
+    );
+  }
+});
+
 test("lockfiles are ignored by default and custom paths can be ignored", async (t) => {
   const fixture = await createFixture({
     "package-lock.json": "x".repeat(20),

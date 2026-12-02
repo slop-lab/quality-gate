@@ -81,3 +81,51 @@ for (const [type, example] of Object.entries(examples)) {
     }
   });
 }
+
+test("current behavior (Q3): rules-only discovers native Cargo output without running tests", async (t) => {
+  const fixture = await createFixture({
+    "crate/Cargo.toml":
+      '[package]\nname = "fixture"\nversion = "0.1.0"\nedition = "2024"\n',
+    "crate/src/lib.rs":
+      'compile_error!("rules-only must not compile this crate");\n',
+    "crate/.cargo/config.toml": '[build]\ntarget-dir = "custom-output"\n',
+    "crate/custom-output/generated.txt": "x".repeat(501),
+    "README.md": "# Fixture\n",
+    ".gitattributes": "* text=auto eol=lf\n",
+  });
+  t.after(() => fixture.cleanup());
+  await exec("git", ["init", "--quiet"], { cwd: fixture.root });
+  const dependencies = fileURLToPath(
+    new URL("../examples/cargo/node_modules", import.meta.url),
+  );
+  await symlink(dependencies, fixture.path("node_modules"), "junction");
+  const config = {
+    checks: { cargo: { type: "cargo", cwd: "crate", args: ["--offline"] } },
+    hooks: { preCommit: { installation: "off" } },
+  };
+  const run = () =>
+    exec(
+      process.execPath,
+      [cli, "check", "--full", "--rules-only", "--format", "json"],
+      { cwd: fixture.root },
+    );
+  await fixture.write(".qg.yaml", JSON.stringify(config));
+  assert.deepEqual(JSON.parse((await run()).stdout).diagnostics, []);
+
+  await fixture.write(
+    ".qg.yaml",
+    JSON.stringify({
+      ...config,
+      artifacts: { generated: { defaults: false } },
+    }),
+  );
+  await assert.rejects(run(), (error) => {
+    const failure = /** @type {{code: number, stdout: string}} */ (error);
+    assert.equal(failure.code, 1);
+    const { diagnostics } = JSON.parse(failure.stdout);
+    assert.equal(diagnostics.length, 1);
+    assert.equal(diagnostics[0].ruleId, "files/max-line-length");
+    assert.equal(diagnostics[0].path, "crate/custom-output/generated.txt");
+    return true;
+  });
+});

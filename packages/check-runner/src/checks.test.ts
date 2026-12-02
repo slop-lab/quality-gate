@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   mkdir,
   mkdtemp,
+  readFile,
   realpath,
   rm,
   symlink,
@@ -70,6 +71,47 @@ test("shared checks run configured checks in order, collects all failures, and r
   assert.equal(result[0]?.metadata?.stderr, "failure details");
   assert.match(result[1]?.message ?? "", /Executable not found/);
   assert.ok(result.every((diagnostic) => diagnostic.severity === "error"));
+});
+
+test("real checks use configured directories and continue after exit and spawn errors", async (t) => {
+  const root = await testProject(t);
+  await mkdir(join(root, "first"));
+  await mkdir(join(root, "last"));
+  const diagnostics = await runChecks(root, [
+    {
+      name: "ordinary-failure",
+      command: process.execPath,
+      cwd: "first",
+      args: [
+        "-e",
+        "require('node:fs').writeFileSync('result', 'from first'); console.error('failed assertion'); process.exit(7)",
+      ],
+    },
+    { name: "spawn-failure", command: join(root, "missing") },
+    {
+      name: "last",
+      command: process.execPath,
+      cwd: "last",
+      args: [
+        "-e",
+        "const fs = require('node:fs'); fs.writeFileSync('result', fs.readFileSync('../first/result'));",
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    diagnostics.map(({ ruleId, severity }) => [ruleId, severity]),
+    [
+      ["checks/ordinary-failure", "error"],
+      ["checks/spawn-failure", "error"],
+    ],
+  );
+  assert.equal(diagnostics[0]?.metadata?.exitCode, 7);
+  assert.match(String(diagnostics[0]?.metadata?.stderr), /failed assertion/);
+  assert.match(String(diagnostics[1]?.metadata?.error), /ENOENT/);
+  assert.equal(
+    await readFile(join(root, "last", "result"), "utf8"),
+    "from first",
+  );
 });
 
 test("node-test runs real tests with concise failure diagnostics and rejects unmatched files", async (t) => {

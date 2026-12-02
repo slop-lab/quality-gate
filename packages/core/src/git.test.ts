@@ -157,3 +157,20 @@ test("staged directory lookup treats names literally and excludes exact file mat
   assert.equal(await fs.isDirectory("docs[2]"), false);
   assert.equal(await fs.isDirectory("file.md"), false);
 });
+
+test("working-tree selection compares against the index, excluding staged-only and untracked files", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-git-working-tree-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args: string[]) => execFileAsync("git", args, { cwd: root });
+  await git("init", "--quiet");
+  await writeFile(join(root, "staged-only.txt"), "index\n");
+  await writeFile(join(root, "partially-staged.txt"), "index\n");
+  await git("add", ".");
+  await writeFile(join(root, "partially-staged.txt"), "worktree\n");
+  await writeFile(join(root, "untracked.txt"), "untracked\n");
+
+  assert.deepEqual(
+    await new GitChangedProvider().getChanged({ root, workingTree: true }),
+    [{ path: "partially-staged.txt", status: "modified" }],
+  );
+});

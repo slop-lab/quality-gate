@@ -105,6 +105,60 @@ test("runQualityGate does not require changed provider for full scans", async ()
   assert.equal(result.diagnostics[0]?.message, "full");
 });
 
+test("rules finish in registration order and a thrown error stops the scan", async () => {
+  const calls: string[] = [];
+  const failure = new Error("rule failed");
+  const rule = (name: string, check: Rule["check"]): Rule => ({
+    metadata: {
+      id: `test/${name}`,
+      name,
+      description: name,
+      defaultSeverity: "error",
+      supports: ["full"],
+      scope: "repo",
+      requires: [],
+      fixable: "none",
+    },
+    check,
+  });
+  const first = rule("z-first", async () => {
+    calls.push("first started");
+    await Promise.resolve();
+    calls.push("first finished");
+    return [
+      {
+        ruleId: "test/z-first",
+        scope: "repo",
+        severity: "error",
+        message: "ordinary diagnostic",
+      },
+    ];
+  });
+  const second = rule("a-second", async () => {
+    calls.push("second started");
+    throw failure;
+  });
+  const last = rule("last", async () => {
+    calls.push("last started");
+    return [];
+  });
+
+  await assert.rejects(
+    runQualityGate({
+      root: ".",
+      mode: "full",
+      rules: [first, second, last],
+      fs: emptyFs,
+    }),
+    (error) => error === failure,
+  );
+  assert.deepEqual(calls, [
+    "first started",
+    "first finished",
+    "second started",
+  ]);
+});
+
 test("configured messages apply per path and to repository diagnostics while preserving diagnostic details", async () => {
   const rule: Rule = {
     metadata: {

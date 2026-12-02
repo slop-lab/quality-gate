@@ -267,3 +267,48 @@ test("pnpm validation materializes index manifests and lockfiles rather than uns
   assert.equal(inspected, true);
   assert.deepEqual(result.diagnostics, []);
 });
+
+test("real pnpm detects staged workspace dependency drift without rewriting the worktree lockfile", async (t) => {
+  const app = "packages/app/package.json";
+  const lockfile = "pnpm-lock.yaml";
+  const scenario = (dependencies = {}) =>
+    JSON.stringify({ name: "app", version: "1.0.0", dependencies });
+  const fixture = await createFixture({
+    "package.json": '{"name":"fixture","private":true}',
+    "pnpm-workspace.yaml": 'packages: ["packages/*"]\n',
+    [app]: scenario(),
+    "packages/library/package.json": '{"name":"library","version":"1.0.0"}',
+  });
+  t.after(() => fixture.cleanup());
+  const exec = promisify(execFile);
+  const cwd = fixture.root;
+  const git = (...args: string[]) => exec("git", args, { cwd });
+  await exec(
+    "pnpm",
+    ["install", "--lockfile-only", "--ignore-scripts", "--offline"],
+    { cwd },
+  );
+  const originalLockfile = await fixture.read(lockfile);
+  await git("init", "--quiet");
+  await fixture.write(app, scenario({ library: "workspace:*" }));
+  await git("add", ".");
+  await fixture.write(app, scenario());
+
+  const staged = await runRule({
+    fixture,
+    rule: pnpmLockfileIsCurrentRule,
+    staged: true,
+  });
+  assert.equal(staged.diagnostics.length, 1);
+  assertDiagnostic(staged.diagnostics[0], {
+    path: lockfile,
+    message: /differs from the file generated/,
+  });
+  const full = await runRule({
+    fixture,
+    rule: pnpmLockfileIsCurrentRule,
+    mode: "full",
+  });
+  assert.deepEqual(full.diagnostics, []);
+  assert.equal(await fixture.read(lockfile), originalLockfile);
+});

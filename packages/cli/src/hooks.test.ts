@@ -18,7 +18,7 @@ import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { recommendedRules } from "@slop-lab/qg-rules-recommended";
-import { requestDaemon, startDaemon } from "./daemon.js";
+import { daemonDirectory, requestDaemon, startDaemon } from "./daemon.js";
 import { inspectPreCommitHook, installHooks } from "./hooks.js";
 
 const exec = promisify(execFile);
@@ -33,6 +33,47 @@ async function repository(t: TestContext) {
   await git("config", "user.email", "qg@example.invalid");
   return { root, git };
 }
+
+test("combined scan flags select the configured, index, worktree, or ref scan as appropriate", async (t) => {
+  const { root, git } = await repository(t);
+  await git("commit", "--quiet", "--allow-empty", "-m", "base");
+  await writeFile(
+    join(root, ".qg.yaml"),
+    JSON.stringify({
+      scan: { defaultMode: "full" },
+      rules: Object.fromEntries(
+        recommendedRules.map((rule) => [rule.metadata.id, "off"]),
+      ),
+      hooks: { preCommit: { installation: "off" } },
+    }),
+  );
+  await writeFile(join(root, "index-only.txt"), "staged");
+  await writeFile(join(root, "both.txt"), "staged");
+  await git("add", "index-only.txt", "both.txt");
+  await writeFile(join(root, "both.txt"), "worktree");
+
+  for (const [args, mode, paths] of [
+    [[], "full", []],
+    [["--staged", "--full"], "full", []],
+    [["--full", "--staged"], "changed", ["both.txt", "index-only.txt"]],
+    [["--changed", "--staged", "--working-tree"], "changed", ["both.txt"]],
+    [["--working-tree", "--changed"], "changed", ["both.txt"]],
+    [["--working-tree", "--staged", "--changed"], "changed", []],
+  ] as const) {
+    const { stdout } = await exec(
+      process.execPath,
+      [cli, "check", ...args, "--format", "json"],
+      { cwd: root },
+    );
+    const result = JSON.parse(stdout);
+    assert.equal(result.mode, mode, args.join(" "));
+    assert.deepEqual(
+      result.changes.map(({ path }: { path: string }) => path),
+      paths,
+      args.join(" "),
+    );
+  }
+});
 
 test("explicit and configured full scans skip ignored build output but see working-tree violations", async (t) => {
   const { root, git } = await repository(t);
@@ -620,6 +661,54 @@ test('suite', () => {
   await run("cache", "clear", "--rule", "checks/alpha");
   await run("check");
   await expectRuns("alpha\n");
+});
+
+test("an unavailable Node pass cache never skips the suite and reuses passes after recovery", async (t) => {
+  const { root } = await repository(t);
+  await linkNodeTestAdapter(root);
+  await writeFile(
+    join(root, ".qg.yaml"),
+    JSON.stringify({
+      rules: Object.fromEntries(
+        recommendedRules.map((rule) => [rule.metadata.id, "off"]),
+      ),
+      checks: [
+        {
+          name: "suite",
+          type: "node-test",
+          files: ["suite.test.mjs"],
+          cacheInputs: ["input.txt"],
+        },
+      ],
+      hooks: { preCommit: { installation: "off" } },
+    }),
+  );
+  await writeFile(join(root, "input.txt"), "fingerprinted\n");
+  await writeFile(
+    join(root, "suite.test.mjs"),
+    `
+import { appendFileSync, existsSync } from 'node:fs';
+import { test } from 'node:test';
+test('suite', () => {
+  appendFileSync('runs', 'ran\\n');
+  if (existsSync('fail')) throw new Error('uncached failure');
+});`,
+  );
+  const cacheHome = daemonDirectory(root);
+  const cache = join(cacheHome, "rules");
+  await mkdir(cacheHome, { recursive: true });
+  await writeFile(cache, "not a directory");
+  const run = () =>
+    exec(process.execPath, [cli, "check", "--format", "json"], { cwd: root });
+
+  await run();
+  await writeFile(join(root, "fail"), "");
+  await assert.rejects(run(), { code: 1, stdout: /uncached failure/ });
+  await rm(join(root, "fail"));
+  await rm(cache);
+  await run();
+  await run();
+  assert.equal(await readFile(join(root, "runs"), "utf8"), "ran\nran\nran\n");
 });
 
 async function linkNodeTestAdapter(root: string): Promise<void> {
