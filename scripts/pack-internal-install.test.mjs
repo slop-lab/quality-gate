@@ -27,8 +27,8 @@ const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 /** @param {string} path @param {unknown} value */
 const writeJson = (path, value) => writeFileSync(path, JSON.stringify(value));
 
-/** @param {import('node:test').TestContext} t */
-function consumer(t) {
+/** @param {import('node:test').TestContext} t @param {string} [directory] */
+function consumer(t, directory = vendor) {
   const cwd = mkdtempSync(join(tmpdir(), "qg-local-install-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   /** @param {string} bin @param {string[]} args @param {{status?: number, env?: NodeJS.ProcessEnv}} [options] */
@@ -51,10 +51,10 @@ function consumer(t) {
     run,
     /** @param {...string} args */
     prepare: (...args) =>
-      run(process.execPath, [helper, "prepare", vendor, ...args]),
+      run(process.execPath, [helper, "prepare", directory, ...args]),
     /** @param {number} [status] */
     verify: (status) =>
-      run(process.execPath, [helper, "verify", vendor], { status }),
+      run(process.execPath, [helper, "verify", directory], { status }),
   };
 }
 
@@ -140,14 +140,26 @@ const source = process.env.QG_LOCAL_ARCHIVES;
 const registry = process.env.QG_DEPENDENCY_CACHE;
 for (const profile of [
   {
-    name: "plaitformer and router4u",
+    name: "router4u",
     preset: "js",
     modules: [`${cli}-rules-akb`],
     rules: ["akb/spec-documents"],
     count: 8,
   },
   {
+    name: "plaitformer",
+    preset: "js",
+    modules: [`${cli}-rules-akb`],
+    rules: ["akb/spec-documents"],
+    count: 8,
+    dependencies: {
+      "@slop-lab/part": "0.1.0",
+      "@slop-lab/part-plugins": "0.1.0",
+    },
+  },
+  {
     name: "wikai",
+    directory: ".dim/quality-gate",
     preset: "js-test-fixtures",
     modules: [`${cli}-rules-biome`, `${cli}-rules-prettier`],
     rules: [
@@ -165,10 +177,18 @@ for (const profile of [
       source && registry,
       "Set QG_LOCAL_ARCHIVES and QG_DEPENDENCY_CACHE",
     );
-    const { cwd, run, prepare, verify } = consumer(t);
+    const directory = profile.directory ?? vendor;
+    const { cwd, run, prepare, verify } = consumer(t, directory);
+    if (profile.dependencies) {
+      const manifest = join(cwd, "package.json");
+      writeJson(manifest, {
+        ...readJson(manifest),
+        dependencies: profile.dependencies,
+      });
+    }
     const { gitHead } = readJson(join(source, "plan.json"))[0];
     prepare(resolve(source), gitHead, js, ...profile.modules);
-    const provenance = readJson(join(cwd, vendor, "provenance.json"));
+    const provenance = readJson(join(cwd, directory, "provenance.json"));
     assert.equal(provenance.packages.length, profile.count);
     /** @param {string} cache @param {string[]} args */
     const npm = (cache, args) =>
@@ -181,6 +201,7 @@ for (const profile of [
           "--no-audit",
           "--no-fund",
           `--registry=${registry}`,
+          "--fetch-retries=0",
           `--cache=${join(cwd, cache)}`,
           `--userconfig=${join(cwd, "user.npmrc")}`,
           `--globalconfig=${join(cwd, "global.npmrc")}`,
@@ -188,7 +209,9 @@ for (const profile of [
         {
           env: {
             ...process.env,
-            "npm_config_@slop-lab:registry": "http://127.0.0.1:9/",
+            "npm_config_@slop-lab:registry": profile.dependencies
+              ? undefined
+              : "http://127.0.0.1:9/",
           },
         },
       );
@@ -196,6 +219,16 @@ for (const profile of [
     verify();
     npm("install-cache", ["ci"]);
     npm("install-cache", ["ls", "--all"]);
+    for (const [name, version] of Object.entries(profile.dependencies ?? {})) {
+      for (const manifest of [
+        readJson(join(cwd, "package-lock.json")).packages[
+          `node_modules/${name}`
+        ],
+        readJson(join(cwd, "node_modules", name, "package.json")),
+      ]) {
+        assert.equal(manifest.version, version, name);
+      }
+    }
     for (const pkg of provenance.packages) {
       const installed = readJson(
         join(cwd, "node_modules", pkg.name, "package.json"),

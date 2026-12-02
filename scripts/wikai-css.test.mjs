@@ -54,12 +54,15 @@ const fixedHidden = display();
 for (const target of targets) target.removeAttribute("hidden");
 const fixedVisible = display();
 const headings = document.querySelector("#headings");
+const pinnedSelector = "dialog > form > :is(h2, header > h2)";
+const pinnedMatches = titles.map((title) => title.matches(pinnedSelector));
 headings.textContent = headings.textContent.replace(
   "dialog h2", "dialog h2:where(dialog > form > h2, dialog > form > header > h2)"
 );
 const fixedMargins = margins();
 document.title = encodeURIComponent(JSON.stringify({
-  matches, originalMargins, fixedMargins, originalHidden, unsafeHidden, fixedHidden, fixedVisible
+  matches, pinnedMatches, originalMargins, fixedMargins, originalHidden, unsafeHidden,
+  fixedHidden, fixedVisible
 }));
 </script>`,
   );
@@ -82,6 +85,7 @@ document.title = encodeURIComponent(JSON.stringify({
       [false, true],
       [false, true],
     ],
+    pinnedMatches: [false, true, false],
     originalMargins: ["0px", "4px", "4px"],
     fixedMargins: ["0px", "4px", "4px"],
     originalHidden: ["none", "none"],

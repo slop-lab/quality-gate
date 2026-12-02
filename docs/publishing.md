@@ -94,11 +94,11 @@ by the consumer's presets, `ruleModules`, and check adapters. The helper always
 includes the CLI and walks exact internal runtime, optional, and peer pins.
 The `js`, `js-directives`, and `js-test-fixtures` presets need `qg-rules-js`.
 
-For example, plaitformer and router4u use `vendor/quality-gate` with these
-providers. Wikai uses `.dim/quality-gate`; pass `@slop-lab/qg-rules-js`,
-`@slop-lab/qg-rules-biome`, and `@slop-lab/qg-rules-prettier` for its config.
+Plaitformer and Router4u use `vendor/quality-gate` and the providers in the
+example below. Wikai uses `.dim/quality-gate`; pass `@slop-lab/qg-rules-js`,
+`@slop-lab/qg-rules-biome`, and `@slop-lab/qg-rules-prettier` instead.
 For the `setup-c` CLI-only smoke, omit all provider arguments and expect six
-archives. External checks and tools, if used, are separate consumer dependencies.
+archives. External checks and tools are separate consumer dependencies.
 
 ```sh
 set -eu
@@ -110,8 +110,7 @@ node "$qg_source/scripts/pack-internal-install.mjs" prepare "$vendor" \
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 local_npm() {
-  env 'npm_config_@slop-lab:registry=http://127.0.0.1:9/' npm \
-    --registry="$QG_DEPENDENCY_CACHE" --userconfig="$scratch/user.npmrc" \
+  npm --registry="$QG_DEPENDENCY_CACHE" --userconfig="$scratch/user.npmrc" \
     --globalconfig="$scratch/global.npmrc" "$@"
 }
 local_npm install --package-lock-only --include=dev --ignore-scripts \
@@ -123,10 +122,17 @@ local_npm ls --all
 ./node_modules/.bin/qg rules --format json
 ```
 
-Only the subprocesses above use the closed scope route; no npm auth or registry
-files change. The lock check rejects registry URLs, links, version or integrity
-mismatches, and extra QG copies. Third-party dependencies still need their
-approved route. Keep the consumer's existing lockfile to retain unrelated pins.
+Do not point the entire `@slop-lab` scope at a closed port during a consumer
+refresh. Plaitformer also depends on `@slop-lab/part` and `@slop-lab/part-plugins`;
+when npm needs their metadata, closing that scope breaks lock generation.
+Without a scope override, npm uses `QG_DEPENDENCY_CACHE`. If the project has
+a scope override, ensure it routes those non-QG packages to their approved read
+origin. If needed, use a process-only npm scope override to that origin, without
+editing npm config or changing credentials or TLS policy.
+
+QG is installed from exact `file:` pins independently of that scope route.
+The lock check rejects registry URLs, links, version or integrity mismatches,
+and extra QG copies. Keep the existing consumer lockfile to retain unrelated pins.
 Review both npm file diffs and the configured rules. Remove superseded vendored
 tarballs that are no longer referenced, then commit the selected tarballs,
 `provenance.json`, `package.json`, and `package-lock.json` together. Subsequent
@@ -139,8 +145,11 @@ set to the absolute pack output and `QG_DEPENDENCY_CACHE` set as above:
 node --test scripts/pack-internal-install.test.mjs
 ```
 
-The real-archive cases use fresh npm caches, load both consumer provider sets,
-and check QG's staged Markdown diagnostics. They do not run external tools.
+The real-archive cases use fresh npm caches, exercise both vendor directories,
+and check QG's staged Markdown diagnostics. The QG-only cases close the scope
+route to prove archive independence. The Plaitformer case also resolves and
+installs its two non-QG packages in that scope through the dependency route.
+These tests do not run external tools.
 
 All three reviewed consumer snapshots used source commit
 `019f454ab47da25aa3bbb1eb931c67868afabd98`. For example, their CLI pin was

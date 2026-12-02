@@ -73,3 +73,24 @@ was changed to test removal of those patterns.
   replacements for local archives were not independently verified. History
   inspection was shallow; absence of a recent exception change is not proof
   that one never occurred.
+
+## Ticket 496: pinned adoption reports
+
+Read the three pinned snapshots through DIM's read-only Git route.
+
+| Snapshot and report | Reproduction result |
+| --- | --- |
+| Plaitformer `06c6eddd`, `docs/quality-gate.md` | The pinned QG `019f454a` reports `files/max-lines` on the 1,673-line `Cargo.lock` and `files/max-bytes` on a 1,000,001-byte file under ignored `build/`. The current CLI reports neither. |
+| Router4u `9462bfd7`, `docs/validation.md` | The pinned QG reports `files/max-bytes` on a 1,000,001-byte file under ignored `.tools/`; the current CLI reports none. |
+| Wikai `4f250354`, `docs/QG-CSS-REPRO.md` | Biome 2.5.14 reports both original CSS cases. Debian Chromium shows that the unsafe fix reveals a hidden entry and that the pinned heading selector misses the title inside a header. The [corrected selectors](external-tools.md#css-lint-findings-in-shared-checks) pass the lint and browser fixtures. |
+
+The scan fixes are already on QG `main`: Git-aware full scans retain tracked
+and non-ignored working-tree inputs, and `Cargo.lock` is classified as generated.
+The pinned npm lockfiles and archives installed in disposable test directories.
+On a fresh lock, the former runbook's closed scope broke resolution of
+Plaitformer's non-QG packages; see [local archive refresh](publishing.md#refresh-a-consumer-from-local-archives).
+
+These are fixture and installation checks, not complete consumer gates. No
+consumer ref was updated; Plaitformer's adoption candidate remains unmerged.
+The historical private-registry HTTP 403 was not tested or resolved.
+Changing Wikai's stylesheet requires a separate consumer task.
