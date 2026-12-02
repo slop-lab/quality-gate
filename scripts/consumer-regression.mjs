@@ -23,11 +23,12 @@ const fixtures = new URL(
 );
 // cspell:words lrad
 export const consumers = ["akb", "knowledge-atlas", "dcm", "wikai", "lrad-cc"];
+const baselineRevision = "019f454ab47da25aa3bbb1eb931c67868afabd98";
 
 /**
  * @typedef {{ruleId: string, severity: string, message: string, path?: string,
  *   pathKind?: string, line?: number, column?: number, endLine?: number, endColumn?: number}} Finding
- * @typedef {{files: Record<string, string>, expected: Finding[]}} Fixture
+ * @typedef {{files: Record<string, string>, previous: Finding[], expected: Finding[]}} Fixture
  */
 
 /** @param {string} cwd @param {...string} args */
@@ -197,19 +198,24 @@ async function main() {
   });
   if (values.help) {
     console.log(
-      "Usage: node scripts/consumer-regression.mjs --baseline <cli-entry> [--current <cli-entry>] [--repos <directory>] [--runs <count>]",
+      "Usage: node scripts/consumer-regression.mjs [--baseline <cli-entry>] [--current <cli-entry>] [--repos <directory>] [--runs <count>]",
     );
     return 0;
   }
-  if (!values.baseline)
-    throw new Error("--baseline must point to a built QG CLI entry");
+  if (values.repos && !values.baseline)
+    throw new Error(
+      "--repos requires --baseline to point to a built QG CLI entry",
+    );
   const runs = Number(values.runs);
   if (!Number.isSafeInteger(runs) || runs < 1)
     throw new Error("--runs must be a positive integer");
-  const previous = await realpath(resolve(values.baseline));
+  const previous = values.baseline
+    ? await realpath(resolve(values.baseline))
+    : undefined;
   const current = await realpath(resolve(values.current));
   const report = {
-    previous,
+    previous: previous ?? baselineRevision,
+    baselineSource: previous ? "live" : "saved",
     current,
     mode: values.repos ? "repositories" : "fixtures",
     results: /** @type {object[]} */ ([]),
@@ -222,41 +228,46 @@ async function main() {
   try {
     for (const consumer of consumers) {
       try {
+        const fixture = cases?.[consumer];
         const root = await (values.repos
           ? realpath(join(values.repos, consumer))
-          : prepareFixture(temporary, consumer, cases?.[consumer]));
+          : prepareFixture(temporary, consumer, fixture));
         const revision = values.repos ? await cleanRevision(root) : undefined;
         /** @type {{findings: Finding[], times: number[]}} */
-        const before = { findings: [], times: [] };
+        const before = { findings: fixture ? fixture.previous : [], times: [] };
         /** @type {{findings: Finding[], times: number[]}} */
         const after = { findings: [], times: [] };
         for (let i = 0; i < runs; i++) {
-          if (i % 2 === 1) {
-            await measure(after, current, root);
-            await measure(before, previous, root);
-          } else {
-            await measure(before, previous, root);
-            await measure(after, current, root);
-          }
+          if (previous && i % 2 === 0) await measure(before, previous, root);
+          await measure(after, current, root);
+          if (previous && i % 2 === 1) await measure(before, previous, root);
         }
         if (values.repos && revision !== (await cleanRevision(root))) {
           throw new Error("Consumer revision changed during scan");
         }
         const delta = compare(before.findings, after.findings);
-        if (delta.removed.length || delta.added.length)
+        // Report known historical changes, but fail the offline gate only
+        // when the current scan differs from the reviewed expectations.
+        const unexpected =
+          !previous && fixture
+            ? compare(fixture.expected, after.findings)
+            : undefined;
+        const gate = unexpected ?? delta;
+        if (gate.removed.length || gate.added.length)
           status = Math.max(status, 1);
         report.results.push({
           consumer,
           revision,
           previous: {
             diagnostics: before.findings.length,
-            ...timing(before.times),
+            ...(previous ? timing(before.times) : {}),
           },
           current: {
             diagnostics: after.findings.length,
             ...timing(after.times),
           },
           ...delta,
+          unexpected,
         });
       } catch (error) {
         status = 2;

@@ -104,6 +104,18 @@ The fixtures model tracked generated reports (AKB), path exclusions
 authored input that must still be diagnosed. Review the exact expected
 diagnostics before changing the fixture snapshots.
 
+To compare all five fixtures after building only the current CLI, run:
+
+```sh
+node scripts/consumer-regression.mjs
+```
+
+This uses the saved previous diagnostics from `019f454ab47da25aa3bbb1eb931c67868afabd98`
+and reports the historical `added` and `removed` diagnostics. The `unexpected`
+delta compares the current scan to reviewed expectations. Exit `0` allows
+reviewed historical changes; `1` means an unexpected change and `2` means the
+scan or setup failed. Only the current scan is timed in saved-baseline mode.
+
 ### Compare two builds
 
 Build the baseline in a temporary directory so its dependencies and build
@@ -139,17 +151,18 @@ declares `Cargo.lock` as generated.
 
 ### Compare actual DIM consumers
 
-Use the read-only addresses returned by `dim-workspace repositories`. Clone
-into temporary directories, not into this working tree. The configured
-consumer branches used for the comparison are:
+Use the `dimAddress` values returned by `dim-workspace repositories`. The
+`dim://` helper uses DIM's read-only `dim-read` transport. Clone into temporary
+directories, not into this working tree. The configured consumer branches used
+for the comparison are:
 
 | Directory | Branch | Revision |
 | --- | --- | --- |
-| `akb` | `development` | `4101eeb2f49cacb103a84ec40847415cb53f42e1` |
-| `knowledge-atlas` | `main` | `354db6421880a432859faf98d8225edf26169399` |
-| `dcm` | `development` | `0336828cd7113fa8803e6f9558c0abaea7129803` |
-| `wikai` | `main` | `88686ff4687219ceb27523d234bdfc2db3a29284` |
-| `lrad-cc` | `development` | `e9e1afb20bb78fde2590316925eaf7aa9c7bfb4f` |
+| `akb` | `development` | `25544eae2be4671cfb12289b78445dc438ff2d43` |
+| `knowledge-atlas` | `main` | `3f6aa4d655a6a989d853f19cc4b3cce457422c9e` |
+| `dcm` | `development` | `1c2bf058f0b887b749a87d4295c8dbb4d49fe434` |
+| `wikai` | `main` | `dd6b2fd60c3abdfd981e502e987a321a027a61f1` |
+| `lrad-cc` | `development` | `68baaa3a7605c0e576fa690b707a3465736d9ade` |
 
 For example, after confirming the addresses in the catalog:
 
@@ -167,8 +180,9 @@ above, link this checkout's built `packages/rules-js` as
 `node_modules/@slop-lab/qg-rules-js` in AKB and LRAD CC, in `.dim/qg` for
 Knowledge Atlas, and in `web` for DCM. Use `npm ci --ignore-scripts --no-audit
 --no-fund` in Wikai to install its locked rule providers and formatter tools.
-Use each consumer's required toolchain when available; a tool validation error
-can appear as a diagnostic even when the CLI itself produces valid JSON.
+For pnpm, use the consumer's `packageManager` version, including when the
+lockfile rule invokes it in a temporary workspace. A tool validation error can
+appear as a diagnostic even when the CLI itself produces valid JSON.
 
 ```sh
 node scripts/consumer-regression.mjs --baseline "$baseline/packages/cli/dist/index.mjs" --repos "$repos"
@@ -178,3 +192,16 @@ The report includes the five checkout revisions. Run only on disposable,
 clean, trusted clones without a QG daemon: QG can load local providers and
 their tools and may set up a local Git hook. This comparison does not run
 consumer command or test checks, or change their tracked files.
+
+On the revisions above, the scan at QG `69b8fff` and the historical baseline
+had identical diagnostics, including locations and messages. Each median is
+from three full rule scans per build on the same checkout; these measurements
+are not performance thresholds.
+
+| Consumer | Diagnostics in each build | Previous median (ms) | Current median (ms) |
+| --- | ---: | ---: | ---: |
+| `akb` | 9 | 6598 | 7978 |
+| `knowledge-atlas` | 0 | 9109 | 8556 |
+| `dcm` | 60 | 2834 | 2886 |
+| `wikai` | 0 | 62494 | 65392 |
+| `lrad-cc` | 0 | 1054 | 1091 |

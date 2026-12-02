@@ -6,6 +6,14 @@
       "docs/notes.txt": "One\nTwo\nThree\nFour\nFive\nSix\nSeven\n",
       "reports/detail.txt": "One\nTwo\nThree\nFour\nFive\nSix\nSeven\n"
     },
+    "previous": [
+      {
+        "ruleId": "files/max-lines",
+        "severity": "error",
+        "message": "File has 7 lines; error threshold is 6.",
+        "path": "docs/notes.txt"
+      }
+    ],
     "expected": [
       {
         "ruleId": "files/max-lines",
@@ -23,6 +31,14 @@
       "sources/entry-2.txt": "Unexpected source name.\n",
       "output/entry-2.txt": "Generated from source.\n"
     },
+    "previous": [
+      {
+        "ruleId": "files/allowed-path",
+        "severity": "error",
+        "message": "File path \"sources/entry-2.txt\" must match one of the allowed patterns: sources/[a-z]+\\.txt.",
+        "path": "sources/entry-2.txt"
+      }
+    ],
     "expected": [
       {
         "ruleId": "files/allowed-path",
@@ -39,6 +55,20 @@
       "Cargo.lock": "version = 4\n\n[[package]]\nname = \"example\"\nversion = \"0.1.0\"\n",
       "src/main.rs": "fn main() {\n    let first = 1;\n    let second = 2;\n    println!(\"{}\", first + second);\n}\n"
     },
+    "previous": [
+      {
+        "ruleId": "files/max-lines",
+        "severity": "error",
+        "message": "File has 5 lines; error threshold is 3.",
+        "path": "Cargo.lock"
+      },
+      {
+        "ruleId": "files/max-lines",
+        "severity": "error",
+        "message": "File has 5 lines; error threshold is 3.",
+        "path": "src/main.rs"
+      }
+    ],
     "expected": [
       {
         "ruleId": "files/max-lines",
@@ -55,6 +85,18 @@
       "docs/help.md": "# Help\n\nSee [the guide](guide.md) or [the missing page](missing.md).\n",
       "docs/guide.md": "# Guide\n"
     },
+    "previous": [
+      {
+        "ruleId": "docs/valid-reference",
+        "severity": "error",
+        "message": "Local Markdown target does not exist: missing.md (resolved to docs/missing.md).",
+        "path": "docs/help.md",
+        "line": 3,
+        "column": 30,
+        "endLine": 3,
+        "endColumn": 40
+      }
+    ],
     "expected": [
       {
         "ruleId": "docs/valid-reference",
@@ -78,6 +120,26 @@
       "apps/stream/.run-notes/index.md": "# Authored notes\n",
       "apps/other/.run/index.md": "# Different policy\n"
     },
+    "previous": [
+      {
+        "ruleId": "files/required-companions",
+        "severity": "error",
+        "message": "Required file apps/other/.run/DIRECTORY.md is missing.",
+        "path": "apps/other/.run/DIRECTORY.md"
+      },
+      {
+        "ruleId": "files/required-companions",
+        "severity": "error",
+        "message": "Required file apps/stream/.run-notes/DIRECTORY.md is missing.",
+        "path": "apps/stream/.run-notes/DIRECTORY.md"
+      },
+      {
+        "ruleId": "files/required-companions",
+        "severity": "error",
+        "message": "Required file apps/stream/.run/DIRECTORY.md is missing.",
+        "path": "apps/stream/.run/DIRECTORY.md"
+      }
+    ],
     "expected": [
       {
         "ruleId": "files/required-companions",
