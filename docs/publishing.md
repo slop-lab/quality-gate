@@ -53,6 +53,10 @@ artifacts=$(mktemp -d)
 node scripts/pack-internal.mjs "$sha" "$artifacts"
 ```
 
+Use `jq -r '.[] | [.name, .version] | @tsv' "$artifacts/plan.json"` for
+the exact package list. The dependency fields in that same file are the
+pins to compare against the packed manifests.
+
 Do not reuse distribution outputs from another checkout or commit. The pack
 tool requires clean `HEAD` at `sha`. It stages only the built distribution
 files, manifest, README, and license outside the checkout. In that stage it
@@ -145,6 +149,16 @@ set to the absolute pack output and `QG_DEPENDENCY_CACHE` set as above:
 node --test scripts/pack-internal-install.test.mjs
 ```
 
+To run just the CLI-only consumer smoke with the same environment:
+
+```sh
+node --test --test-name-pattern=setup-c scripts/pack-internal-install.test.mjs
+```
+
+The `setup-c` smoke installs the six-archive closure in an empty project with
+the scoped registry unreachable. It is not a checkout of `setup-c` and does
+not use or test that consumer's mirror permissions.
+
 The real-archive cases use fresh npm caches, exercise both vendor directories,
 and check QG's staged Markdown diagnostics. The QG-only cases close the scope
 route to prove archive independence. The Plaitformer case also resolves and
@@ -182,23 +196,59 @@ done < "$order"
 rm "$order"
 ```
 
-Use the approved private HTTPS read origin for the `@slop-lab` scope, with its
-trusted CA and no npm write credentials. Keep third-party traffic on the
-approved internal dependency route. Verify the exact CLI name and version from
-`plan.json` with `npm view`, then create and review an npm lockfile for that
-exact version. No dist-tag, URL, or local archive specifier in the mirror lock.
-Verify all six QG entries against the registered origins and `pack.json`
-integrity. With a new empty npm cache, run `npm ci --include=dev --no-audit
---no-fund` using that lockfile. In a disposable checkout, run
-`./node_modules/.bin/qg rules`, then stage a broken Markdown link with
-`docs/valid-reference` enabled. Require that rule to fail on the broken link
-and pass after repairing it. Keep the full SHA, versions, integrity, exit
-status, and sanitized logs.
+After registration, run the read checks from a disposable consumer npm root.
+Use the approved private HTTPS read origin for `@slop-lab`, its trusted CA,
+and only the intended consumer read configuration. Keep public egress blocked
+and set `QG_DEPENDENCY_CACHE` to the approved third-party route. These commands
+do not configure credentials or modify either registry.
+
+```sh
+set -eu
+: "${QG_PRERELEASE_READ_ORIGIN:?set the approved private HTTPS read origin}"
+: "${QG_DEPENDENCY_CACHE:?set the approved third-party npm route}"
+version=$(jq -er --arg sha "$sha" \
+  '.[] | select(.name == "@slop-lab/qg" and .gitHead == $sha) | .version' \
+  "$artifacts/plan.json")
+spec="@slop-lab/qg@$version"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mirror_npm() {
+  env "npm_config_@slop-lab:registry=$QG_PRERELEASE_READ_ORIGIN" \
+    npm --registry="$QG_DEPENDENCY_CACHE" --fetch-retries=0 "$@"
+}
+mirror_npm view "$spec" version dist.tarball dist.integrity --json \
+  --cache="$scratch/metadata-cache"
+```
+
+Require the exact version and registered archive integrity in the metadata.
+Then generate the lockfile in the same disposable consumer root:
+
+```sh
+mirror_npm install --save-dev --save-exact --package-lock-only \
+  --no-audit --no-fund --cache="$scratch/lock-cache" "$spec"
+```
+
+Before installing, check all six QG entries in the lockfile against the
+exact versions in `plan.json`, integrity in `pack.json`, and the approved
+archive origins. Reject duplicate QG entries, fallback origins, local links,
+or a dist-tag, URL, or `file:` dependency specifier for QG.
+
+```sh
+mirror_npm ci --include=dev --no-audit --no-fund --cache="$scratch/install-cache"
+mirror_npm ls --all
+./node_modules/.bin/qg rules
+```
+
+Confirm the installed QG manifests report the expected versions and full
+`gitHead`. Stage a broken Markdown link with `docs/valid-reference` enabled.
+Require that rule to fail on the broken link and pass after repairing it.
+Keep the full SHA, versions, integrity, exit status, and sanitized logs.
 
 For the reported `setup-c` 403, keep acceptance blocked. Ask the mirror owner
 to confirm the effective read origin and allowlist for that consumer. Under
-the intended consumer route and TLS policy, verify exact-version metadata and
-run the clean locked install in a disposable copy, not in the project. Report
+the intended consumer route and TLS policy, check exact-version metadata
+first, including any transitive package named in a lock failure. Then run
+the clean locked install in a disposable copy, not in the project. Report
 whether metadata or archive fetch failed, the package/version, status, and
 request ID if present. Do not switch identities, weaken TLS or permissions, or
 change `setup-c` to make the install pass. Live registration and acceptance
@@ -206,9 +256,12 @@ are tracked separately in case #440.
 
 ### Gate evidence
 
-The candidate audit returned HTTP 405 from the internal dependency cache.
-Audit remains unverified; local archive and CLI checks cannot clear it. No
-live registration or `setup-c` retest is part of this preparation.
+The earlier candidate audit returned HTTP 405 from the internal dependency
+cache. Audit remains unverified for that candidate; local archive and CLI
+checks cannot clear it. For each new SHA, record the actual release check,
+archive inspection and secret scan, local consumer smoke, audit, and mirror
+consumer outcomes separately. Mark checks that did not run as unverified.
+No live registration or `setup-c` mirror retest is part of preparation.
 
 ## Transfer the release commit
 

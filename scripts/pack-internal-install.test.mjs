@@ -140,6 +140,11 @@ const source = process.env.QG_LOCAL_ARCHIVES;
 const registry = process.env.QG_DEPENDENCY_CACHE;
 for (const profile of [
   {
+    name: "setup-c",
+    rules: ["docs/valid-reference"],
+    count: 6,
+  },
+  {
     name: "router4u",
     preset: "js",
     modules: [`${cli}-rules-akb`],
@@ -170,7 +175,7 @@ for (const profile of [
     count: 10,
   },
 ]) {
-  test(`real local archives run with ${profile.name} providers`, {
+  test(`real local archives pass ${profile.name} smoke`, {
     skip: !source && "set QG_LOCAL_ARCHIVES to pack output",
   }, (t) => {
     assert.ok(
@@ -187,7 +192,8 @@ for (const profile of [
       });
     }
     const { gitHead } = readJson(join(source, "plan.json"))[0];
-    prepare(resolve(source), gitHead, js, ...profile.modules);
+    const providers = profile.preset ? [js, ...profile.modules] : [];
+    prepare(resolve(source), gitHead, ...providers);
     const provenance = readJson(join(cwd, directory, "provenance.json"));
     assert.equal(provenance.packages.length, profile.count);
     /** @param {string} cache @param {string[]} args */
@@ -240,8 +246,8 @@ for (const profile of [
     run("git", ["init", "--quiet"]);
     writeFileSync(join(cwd, ".gitattributes"), "* text=auto eol=lf\n");
     writeJson(join(cwd, ".qg.yaml"), {
-      presets: [profile.preset],
-      ruleModules: profile.modules,
+      ...(profile.preset ? { presets: [profile.preset] } : {}),
+      ...(profile.modules ? { ruleModules: profile.modules } : {}),
       hooks: { preCommit: { installation: "off" } },
       rules: {
         "docs/valid-reference": {
