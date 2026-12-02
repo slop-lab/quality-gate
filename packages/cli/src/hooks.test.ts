@@ -623,6 +623,12 @@ test('suite', () => {
     await writeFile(path("runs"), "");
   };
 
+  // Full and hook checks run the suites without seeding the ordinary cache.
+  await run("check", "--full");
+  await expectRuns("alpha\nbeta\n");
+  await run("run-hook", "pre-commit");
+  await expectRuns("alpha\nbeta\n");
+
   for (const expected of ["alpha\nbeta\n", ""]) {
     assert.equal((await run("check")).stdout, "PASS\n");
     await expectRuns(expected);

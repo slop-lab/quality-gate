@@ -15,6 +15,9 @@ test("suggests local placements without changing pattern scope or negation", asy
       "!/src/modules/packages/*/keep/",
       String.raw`\#src/\[tools\]/*/output`,
       "src/#tools/*/output",
+      String.raw`\#pkg/a\ b/lib\*/keep\?.txt`,
+      String.raw`a\*b*/tools/cache`,
+      String.raw`\.\./tools/cache`,
     ].join("\r\n"),
     "src/.gitignore": "/packages/*/node_modules\n/modules/packages/*/output/\n",
     "node_modules/dependency/.gitignore": "lib/generated/tools/*/out\n",
@@ -40,6 +43,11 @@ test("suggests local placements without changing pattern scope or negation", asy
         ["#src/.gitignore", JSON.stringify(String.raw`/\[tools\]/*/output`)],
       ],
       [".gitignore", 9, ["src/.gitignore", '"/#tools/*/output"']],
+      [
+        ".gitignore",
+        10,
+        ["#pkg/a b/.gitignore", JSON.stringify(String.raw`/lib\*/keep\?.txt`)],
+      ],
       [
         "src/.gitignore",
         2,

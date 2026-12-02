@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readFile,
@@ -12,8 +13,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
-import type { ProcessExecOptions } from "@slop-lab/qg-core";
-import { NodeProcessProvider } from "@slop-lab/qg-core";
+import {
+  JsonFileRuleCacheStore,
+  NodeProcessProvider,
+  type ProcessExecOptions,
+} from "@slop-lab/qg-core";
 import { collectCheckArtifacts, runChecks } from "./index.js";
 
 async function testProject(t: TestContext, ...types: string[]) {
@@ -221,6 +225,65 @@ test("an unavailable cache namespace does not skip the check command", async (t)
   );
   assert.equal(calls.length, 1);
   assert.equal(diagnostics[0]?.metadata?.stdout, "test failure");
+});
+
+test("a successful Node report with a failing process exit is never cached", async (t) => {
+  const root = await testProject(t, "node-test");
+  await writeFile(join(root, "one.test.mjs"), "");
+  await writeFile(
+    join(root, "runner.cjs"),
+    "if (process.execArgv.includes('--test')) process.on('exit', () => { process.exitCode = 1; });",
+  );
+  const check = {
+    name: "tests",
+    type: "node-test" as const,
+    files: ["*.test.mjs"],
+    cacheInputs: ["runner.cjs"],
+  };
+  const cache = new JsonFileRuleCacheStore(join(root, "cache"));
+  const provider = new NodeProcessProvider();
+  const withPreload = {
+    exec(options: ProcessExecOptions) {
+      return provider.exec({
+        ...options,
+        env: { ...options.env, NODE_OPTIONS: "--require ./runner.cjs" },
+      });
+    },
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const failures = await runChecks(root, [check], withPreload, cache);
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0]?.metadata?.stdout, "PASS\n");
+    assert.equal(failures[0]?.metadata?.exitCode, 1);
+  }
+});
+
+test("changing only a declared helper's executable mode invalidates a Node pass", {
+  skip: process.platform === "win32",
+}, async (t) => {
+  const root = await testProject(t, "node-test");
+  const helper = join(root, "helper");
+  await writeFile(helper, "#!/bin/sh\necho ran >> runs\n", { mode: 0o755 });
+  await writeFile(
+    join(root, "one.test.mjs"),
+    `import { execFileSync } from 'node:child_process';
+import { test } from 'node:test';
+test('helper runs', () => { execFileSync('./helper'); });`,
+  );
+  const check = {
+    name: "tests",
+    type: "node-test" as const,
+    files: ["*.test.mjs"],
+    cacheInputs: ["helper"],
+  };
+  const cache = new JsonFileRuleCacheStore(join(root, "cache"));
+  const run = () => runChecks(root, [check], undefined, cache);
+  assert.deepEqual(await run(), []);
+  assert.deepEqual(await run(), []);
+  assert.equal(await readFile(join(root, "runs"), "utf8"), "ran\n");
+
+  await chmod(helper, 0o644);
+  assert.match(String((await run())[0]?.metadata?.stdout), /EACCES/);
 });
 
 test("unittest discovers Python tests, retains failures, and rejects an empty suite", async (t) => {
