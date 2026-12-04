@@ -10,8 +10,8 @@ These rules are included by `@slop-lab/qg-rules-recommended` and the `qg` CLI.
 complete index in both changed and full scans. Remove a reported file from the
 index or narrow the ignore rule; use its `ignoredPaths` option for an intentional
 exception.
-`git/no-nested-gitignore-patterns` keeps path-specific ignore patterns near the
-directories they describe. See [Git ignore rules](https://github.com/slop-lab/quality-gate/blob/main/docs/cli.md#git-ignore-rules)
+The opt-in `git/no-nested-gitignore-patterns` keeps path-specific ignore patterns
+near the directories they describe. See [Git ignore rules](https://github.com/slop-lab/quality-gate/blob/main/docs/cli.md#git-ignore-rules)
 for examples and scan behavior.
 See the [CLI documentation](https://github.com/slop-lab/quality-gate/blob/main/docs/cli.md)
 for rule configuration and staged scans.

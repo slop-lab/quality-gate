@@ -1,6 +1,6 @@
 {
   "name": "@slop-lab/qg",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "files": [
     "dist/*.mjs",
@@ -34,10 +34,10 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@slop-lab/qg-core": "0.1.1",
-    "@slop-lab/qg-rules-recommended": "0.1.1",
+    "@slop-lab/qg-core": "0.1.2",
+    "@slop-lab/qg-rules-recommended": "0.1.2",
     "yaml": "^2.9.1",
-    "@slop-lab/qg-check-runner": "0.1.1"
+    "@slop-lab/qg-check-runner": "0.1.2"
   },
   "module": "./dist/index.mjs",
   "license": "MIT"

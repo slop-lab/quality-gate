@@ -1,13 +1,13 @@
 {
   "name": "@slop-lab/qg-rules-cspell",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "type": "module",
   "dependencies": {
-    "@slop-lab/qg-core": "0.1.0",
+    "@slop-lab/qg-core": "0.1.2",
     "cspell-lib": "^10.4.0"
   },
   "devDependencies": {
-    "@slop-lab/qg-rule-testing": "0.1.0"
+    "@slop-lab/qg-rule-testing": "0.1.2"
   },
   "files": [
     "dist/*.mjs",

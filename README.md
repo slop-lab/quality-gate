@@ -34,6 +34,8 @@ The implementation is TypeScript. The runtime includes:
 The CLI defaults to staged changes and index contents. Use `check --full` for
 a repository-wide working tree scan. See [CLI](docs/cli.md) for configuration
 and supported options; the architecture document also describes future work.
+Existing directory inventories are validated without requiring new documentation.
+For brownfield adoption, see [pinned baselines](docs/generated-artifacts.md#reducing-legacy-violations).
 
 ## Documents
 
@@ -188,9 +190,9 @@ tarballs together; the CLI tarball alone needs those versions in the registry.
 
 ## Publishing
 
-Packages use version `0.1.0`, require Node.js 24 or later, and are licensed
-under MIT. Internal dependency versions use ordinary npm semver; pnpm links
-matching packages locally through `pnpm-workspace.yaml`.
+All 19 public packages use release version `0.1.2`, require Node.js 24 or
+later, and are licensed under MIT. Internal dependencies use exact release
+versions; pnpm links matching packages locally through `pnpm-workspace.yaml`.
 
 For a fresh machine, authentication, package previews, exact publish order, and
 post-publish installation checks, follow the [publishing runbook](docs/publishing.md).

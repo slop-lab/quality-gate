@@ -18,6 +18,8 @@ const tasks = {
       "pack",
       "--workspaces",
       "--dry-run",
+      "--offline",
+      "--ignore-scripts",
       "--include-workspace-root=false",
     ],
   ],

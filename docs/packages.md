@@ -1,6 +1,6 @@
 # Package boundaries
 
-The repository publishes independently versioned packages. Package
+The public packages in each release share one version and use exact internal pins. Package
 boundaries follow coherent development domains, integrations and public library
 roles. Individual rules and selections share their domain package.
 

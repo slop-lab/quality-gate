@@ -25,9 +25,9 @@ four library selections as `layout`, `limits`, `markdown`, and `source`; these a
 additional CLI preset names. `fileRules` retains the content-limit collection.
 Core callers can compose the desired arrays explicitly with `runQualityGate`.
 
-All existing rule IDs, options, defaults, path overrides and generated-file
-behavior remain intact. Generic custom path rule authors use
-`createFilePathRule` from core. See the
+Path overrides continue to scope rules. Generated output is skipped by the
+filename and path allowlists as well as the content limits.
+Generic custom path rule authors use `createFilePathRule` from core. See the
 [CLI guide](https://github.com/slop-lab/quality-gate/blob/main/docs/cli.md)
 for configuration and staged scans.
 

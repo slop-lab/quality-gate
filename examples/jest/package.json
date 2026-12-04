@@ -5,8 +5,8 @@
     "check": "qg check --full"
   },
   "devDependencies": {
-    "@slop-lab/qg": "0.1.1",
-    "@slop-lab/qg-check-jest": "0.1.0",
+    "@slop-lab/qg": "0.1.2",
+    "@slop-lab/qg-check-jest": "0.1.2",
     "jest": "30.5.2"
   }
 }

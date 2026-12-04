@@ -2,16 +2,25 @@ import {
   type Diagnostic,
   type DiagnosticSeverity,
   type GeneratedArtifactRuleOptions,
+  GitBaseline,
+  type GitBaselineOptions,
   matchesAnyGlob,
   type Rule,
   type RuleContext,
   type RuleMetadata,
 } from "@slop-lab/qg-core";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmTableFromMarkdown } from "mdast-util-gfm-table";
+import { gfmTable } from "micromark-extension-gfm-table";
 
-export interface FileLimitOptions extends GeneratedArtifactRuleOptions {
+export interface FileLimitOptions
+  extends GeneratedArtifactRuleOptions,
+    GitBaselineOptions {
   limit: number;
   /** max-lines only: warn above this count before reaching the error limit. */
   warningLimit?: number;
+  /** max-line-length only: allow GFM tables and long HTTP(S) destinations in Markdown. */
+  markdownExceptions?: boolean;
   ignoredPaths?: string[];
   ignoredDirectories?: string[];
 }
@@ -52,26 +61,40 @@ export const maxLineLengthRule: Rule<FileLimitOptions> = {
     500,
   ),
   async check(context) {
+    const baseline = new GitBaseline(context);
     return checkFiles(
       context,
       maxLineLengthRule.metadata.id,
       async (path, bytes, options) => {
         if (isBinary(bytes)) return [];
-        const lines = new TextDecoder().decode(bytes).split(/\r?\n/);
+        const lines = overlongLines(
+          path,
+          new TextDecoder().decode(bytes),
+          options,
+        );
+        if (!lines.length) return [];
+        const previous = await baseline.read(options.baselineCommit, path);
+        const allowed = new Map<string, number>();
+        if (previous !== undefined && !isBinaryText(previous)) {
+          for (const { text } of overlongLines(path, previous, options))
+            allowed.set(text, (allowed.get(text) ?? 0) + 1);
+        }
         const diagnostics: Diagnostic[] = [];
-        for (const [index, line] of lines.entries()) {
-          const length = Array.from(line).length;
-          if (length > options.limit) {
-            diagnostics.push({
-              ...diagnostic(
-                context,
-                path,
-                `Line has ${length} characters; maximum is ${options.limit}.`,
-              ),
-              line: index + 1,
-              column: options.limit + 1,
-            });
+        for (const { text, length, line } of lines) {
+          const count = allowed.get(text) ?? 0;
+          if (count > 0) {
+            allowed.set(text, count - 1);
+            continue;
           }
+          diagnostics.push({
+            ...diagnostic(
+              context,
+              path,
+              `Line has ${length} characters; maximum is ${options.limit}.`,
+            ),
+            line,
+            column: options.limit + 1,
+          });
         }
         return diagnostics;
       },
@@ -88,16 +111,13 @@ export const maxLinesRule: Rule<FileLimitOptions> = {
     500,
   ),
   async check(context) {
+    const baseline = new GitBaseline(context);
     return checkFiles(
       context,
       maxLinesRule.metadata.id,
       async (path, bytes, options) => {
         if (isBinary(bytes)) return [];
-        const text = new TextDecoder().decode(bytes);
-        const count =
-          text.length === 0
-            ? 0
-            : text.split(/\r?\n/).length - (text.endsWith("\n") ? 1 : 0);
+        const count = lineCount(new TextDecoder().decode(bytes));
         const severity =
           count > options.limit
             ? "error"
@@ -105,6 +125,13 @@ export const maxLinesRule: Rule<FileLimitOptions> = {
               ? "warning"
               : undefined;
         if (!severity) return [];
+        const previous = await baseline.read(options.baselineCommit, path);
+        if (
+          previous !== undefined &&
+          !isBinaryText(previous) &&
+          count <= lineCount(previous)
+        )
+          return [];
         const limit =
           severity === "error" ? options.limit : options.warningLimit;
         return [
@@ -138,7 +165,8 @@ function metadata(
     preserveDiagnosticSeverity: warningLimit !== undefined,
     supports: ["changed", "full"],
     scope: "file" as const,
-    requires: ["fileContent"],
+    requires:
+      id === "files/max-bytes" ? ["fileContent"] : ["fileContent", "process"],
     fixable: "none" as const,
     defaultOptions: {
       limit,
@@ -227,12 +255,19 @@ function normalizeOptions(
   ] as const)
     if (value !== undefined && (!Number.isSafeInteger(value) || value < 0))
       throw new Error(`File ${name} must be a non-negative integer.`);
+  if (
+    options.markdownExceptions !== undefined &&
+    typeof options.markdownExceptions !== "boolean"
+  )
+    throw new Error("markdownExceptions must be a boolean.");
   return {
     limit: options.limit,
     warningLimit: options.warningLimit ?? options.limit,
     includeGenerated: options.includeGenerated ?? false,
     ignoredPaths: options.ignoredPaths ?? ignoredPaths,
     ignoredDirectories: options.ignoredDirectories ?? ignoredDirectories,
+    markdownExceptions: options.markdownExceptions ?? true,
+    baselineCommit: options.baselineCommit ?? false,
   };
 }
 
@@ -253,4 +288,76 @@ function diagnostic(
 
 function isBinary(bytes: Uint8Array): boolean {
   return bytes.subarray(0, 8_000).includes(0);
+}
+
+function lineCount(text: string): number {
+  if (!text) return 0;
+  let count = text.endsWith("\n") ? 0 : 1;
+  for (
+    let index = text.indexOf("\n");
+    index !== -1;
+    index = text.indexOf("\n", index + 1)
+  )
+    count += 1;
+  return count;
+}
+
+function isBinaryText(text: string): boolean {
+  const nul = text.indexOf("\0");
+  return (
+    nul !== -1 && nul < 8_000 && Buffer.byteLength(text.slice(0, nul)) < 8_000
+  );
+}
+
+function overlongLines(
+  path: string,
+  content: string,
+  options: Required<FileLimitOptions>,
+) {
+  const markdown =
+    options.markdownExceptions && /\.(?:md|mdx|markdown)$/i.test(path);
+  const lines: { text: string; length: number; line: number }[] = [];
+  for (const [index, text] of content.split(/\r?\n/).entries()) {
+    if (text.length <= options.limit) continue;
+    const length = codePointLength(text);
+    if (length <= options.limit) continue;
+    if (
+      markdown &&
+      /https?:\/\//i.test(text) &&
+      codePointLength(
+        text.replace(/(?<![\w/])https?:\/\/[^\s<>()[\]"'`|]+/gi, "x"),
+      ) <= options.limit
+    )
+      continue;
+    lines.push({ text, length, line: index + 1 });
+  }
+  if (!markdown || !lines.some(({ text }) => text.includes("|"))) return lines;
+  const tree = fromMarkdown(content, {
+    extensions: [gfmTable()],
+    mdastExtensions: [gfmTableFromMarkdown()],
+  });
+  const tableLines = new Set<number>();
+  function visit(node: (typeof tree)["children"][number] | typeof tree) {
+    if (node.type === "table" && node.position) {
+      for (
+        let line = node.position.start.line;
+        line <= node.position.end.line;
+        line += 1
+      )
+        tableLines.add(line);
+    } else if (node.type === "root" || node.type === "blockquote") {
+      for (const child of node.children) visit(child);
+    } else if (node.type === "list") {
+      for (const item of node.children)
+        for (const child of item.children) visit(child);
+    }
+  }
+  visit(tree);
+  return lines.filter(({ line }) => !tableLines.has(line));
+}
+
+function codePointLength(text: string): number {
+  let length = 0;
+  for (const _ of text) length += 1;
+  return length;
 }

@@ -342,3 +342,104 @@ test("line length reports every violation in a large file in source order", asyn
     ),
   );
 });
+
+test("Markdown exceptions recognize real tables and URL destinations, not prose or code tables", async (t) => {
+  const url = `https://example.test/${"path".repeat(20)}`;
+  const wide = "long text ".repeat(10).trim();
+  const fixture = await createFixture({
+    "guide.md": `| Heading | Value |\n| --- | --- |\n| key | ${wide} |\n\n[Guide](${url})\n\n${wide} ${url}\n\n\`\`\`md\n| Heading | Value |\n| --- | --- |\n| key | ${wide} |\n\`\`\`\n`,
+    "guide.txt": url,
+  });
+  t.after(() => fixture.cleanup());
+  const scan = async (markdownExceptions: boolean) =>
+    (
+      await runRule({
+        fixture,
+        rule: maxLineLengthRule,
+        options: { limit: 35, markdownExceptions },
+      })
+    ).diagnostics.map(({ path, line }) => [path, line]);
+  assert.deepEqual(await scan(true), [
+    ["guide.md", 7],
+    ["guide.md", 12],
+    ["guide.txt", 1],
+  ]);
+  assert.deepEqual(await scan(false), [
+    ["guide.md", 3],
+    ["guide.md", 5],
+    ["guide.md", 7],
+    ["guide.md", 12],
+    ["guide.txt", 1],
+  ]);
+});
+
+test("pinned line baselines reject growth, new files, and duplicated or edited long lines", async (t) => {
+  const fixture = await createFixture({
+    "legacy.txt": "overlong\nx\ny\n",
+    "reduced.txt": "overlong\nx\ny\n",
+    "clean.txt": "one\ntwo\n",
+  });
+  t.after(() => fixture.cleanup());
+  const exec = promisify(execFile);
+  const git = (...args: string[]) => exec("git", args, { cwd: fixture.root });
+  await git("init", "--quiet");
+  await git("add", ".");
+  await git(
+    "-c",
+    "user.name=QG",
+    "-c",
+    "user.email=qg@example.test",
+    "-c",
+    "commit.gpgSign=false",
+    "commit",
+    "--no-verify",
+    "-qm",
+    "Baseline",
+  );
+  const baselineCommit = (await git("rev-parse", "HEAD")).stdout.trim();
+  await fixture.write("legacy.txt", "overlong\nnew-long\noverlong\ny\n");
+  await fixture.write("reduced.txt", "x\noverlong\n");
+  await fixture.write("clean.txt", "one\ntwo\nx\n");
+  await fixture.write("new.txt", "overlong\nx\ny\n");
+  await git("add", ".");
+  await fixture.write("legacy.txt", "now fine\n");
+  const config: QualityGateConfig = {
+    rules: {
+      "files/max-lines": [
+        "error",
+        { limit: 3, warningLimit: 2, baselineCommit },
+      ],
+      "files/max-line-length": ["error", { limit: 6, baselineCommit }],
+    },
+  };
+  const result = await runQualityGate({
+    root: fixture.root,
+    staged: true,
+    mode: "changed",
+    config,
+    rules: [maxLinesRule, maxLineLengthRule],
+  });
+  assert.deepEqual(
+    result.diagnostics.map(({ path, line, severity }) => [
+      path,
+      line,
+      severity,
+    ]),
+    [
+      ["clean.txt", undefined, "warning"],
+      ["legacy.txt", undefined, "error"],
+      ["new.txt", undefined, "warning"],
+      ["legacy.txt", 2, "error"],
+      ["legacy.txt", 3, "error"],
+      ["new.txt", 1, "error"],
+    ],
+  );
+  await assert.rejects(
+    runRule({
+      fixture,
+      rule: maxLinesRule,
+      options: { limit: 1, baselineCommit: "0".repeat(40) },
+    }),
+    /Cannot read baselineCommit from local Git objects/,
+  );
+});

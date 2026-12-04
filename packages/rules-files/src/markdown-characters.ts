@@ -9,6 +9,7 @@ export interface AllowedMarkdownCharactersOptions extends DocumentFileOptions {
   allowedLanguages?: string[];
   allowedScripts?: string[];
   allowedCharacters?: string[];
+  allowTypography?: boolean;
 }
 
 const compositeScripts: Record<string, string[]> = {
@@ -20,19 +21,23 @@ const compositeScripts: Record<string, string[]> = {
   Hrkt: ["Hira", "Kana"],
 };
 
+// Visible typographic symbols, not whole punctuation or symbol categories.
+const typography =
+  /[\u00A7\u00AB\u00B0\u00B1\u00B7\u00BB\u00D7\u00F7\u2013-\u2014\u2018-\u201F\u2022\u2026\u2032-\u2033\u2039-\u203A\u2190-\u2199\u2212\u2260\u2264-\u2265\u2500-\u257F\u25B2\u25B6\u25BC\u25C0]/u;
+
 export const allowedMarkdownCharactersRule: Rule<AllowedMarkdownCharactersOptions> =
   {
     metadata: {
       id: "markdown/allowed-characters",
       name: "Allowed Markdown characters",
       description:
-        "Allows searchable ASCII Markdown with explicit language and character additions.",
+        "Allows printable ASCII and common typography, with explicit language and character additions.",
       defaultSeverity: "error",
       supports: ["changed", "full"],
       scope: "file",
       requires: ["fileContent"],
       fixable: "suggestion",
-      defaultOptions: {},
+      defaultOptions: { allowTypography: true },
       ignoreGeneratedArtifacts: true,
     },
     async check(context) {
@@ -43,6 +48,7 @@ export const allowedMarkdownCharactersRule: Rule<AllowedMarkdownCharactersOption
           options.allowedLanguages,
           options.allowedScripts,
           options.allowedCharacters,
+          options.allowTypography,
         ]);
         let result = policies.get(key);
         if (!result) {
@@ -113,6 +119,13 @@ function stringList(value: string[] | undefined, name: string): string[] {
 function compilePolicy(
   options: AllowedMarkdownCharactersOptions,
 ): (character: string) => boolean {
+  if (
+    options.allowTypography !== undefined &&
+    typeof options.allowTypography !== "boolean"
+  )
+    throw new Error(
+      "markdown/allowed-characters: allowTypography must be a boolean",
+    );
   const scripts = new Set(stringList(options.allowedScripts, "allowedScripts"));
   for (const language of stringList(
     options.allowedLanguages,
@@ -156,6 +169,7 @@ function compilePolicy(
     if (
       (point >= 0x20 && point <= 0x7e) ||
       /[\t\r\n]/.test(character) ||
+      (options.allowTypography !== false && typography.test(character)) ||
       characters.has(character)
     )
       return true;

@@ -43,6 +43,7 @@ test("file path policies honor selection, ignores, per-file overrides, and custo
     "src/skip/Bad.ts": "",
     "src/special/Upper.ts": "",
     "src/generated/Bad.ts": "",
+    "src/generated/Force.ts": "",
   });
   t.after(() => fixture.cleanup());
   const result = await runRule({
@@ -64,6 +65,12 @@ test("file path policies honor selection, ignores, per-file overrides, and custo
       overrides: [
         { files: ["src/skip/**"], rules: { "files/allowed-name": "off" } },
         {
+          files: ["src/generated/Force.ts"],
+          rules: {
+            "files/allowed-name": ["error", { includeGenerated: true }],
+          },
+        },
+        {
           files: ["src/special/**"],
           rules: {
             "files/allowed-name": [
@@ -79,7 +86,7 @@ test("file path policies honor selection, ignores, per-file overrides, and custo
     result.diagnostics.map((item) => [item.path, item.message]),
     [
       ["src/Bad.ts", "Use lowercase filenames"],
-      ["src/generated/Bad.ts", "Use lowercase filenames"],
+      ["src/generated/Force.ts", "Use lowercase filenames"],
     ],
   );
 });

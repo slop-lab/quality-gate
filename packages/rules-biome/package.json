@@ -1,13 +1,13 @@
 {
   "name": "@slop-lab/qg-rules-biome",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "type": "module",
   "dependencies": {
-    "@slop-lab/qg-core": "0.1.0",
-    "@slop-lab/qg-stdin-adapter": "0.1.0"
+    "@slop-lab/qg-core": "0.1.2",
+    "@slop-lab/qg-stdin-adapter": "0.1.2"
   },
   "devDependencies": {
-    "@slop-lab/qg-rule-testing": "0.1.0"
+    "@slop-lab/qg-rule-testing": "0.1.2"
   },
   "files": [
     "dist/*.mjs",

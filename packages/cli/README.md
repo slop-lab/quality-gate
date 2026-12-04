@@ -103,7 +103,7 @@ The daemon runs in the foreground and uses named pipes on Windows or Unix-domain
 sockets on other platforms. Add `.local/` to the project's `.gitignore` for
 runtime data under `.local/cache/qg/`.
 
-Recommended checks include `markdown/allowed-characters` (ASCII by default),
+Recommended checks include `markdown/allowed-characters` (ASCII and common typography by default),
 Markdown table-style rules, and `qg/require-suppression-reason`. Add `allowedLanguages` or
 `allowedCharacters` through rule options for multilingual documents. Inline
 suppression comments require a reason and support word, line, next-line,

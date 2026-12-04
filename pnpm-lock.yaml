@@ -5,8 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  glob@>=9.0.0 <13.0.7: 13.0.7
-  minimatch@>=7.0.0 <11.0.1: 11.0.1
+  cross-spawn@>=7.0.0 <7.1.0: 7.1.0
+  glob@>=9.0.0 <14.0.6: 14.0.6
+  minimatch@>=7.0.0 <11.0.8: 11.0.8
   micromark-extension-math>katex: 0.18.2
 
 importers:
@@ -17,46 +18,46 @@ importers:
         specifier: 2.5.15
         version: 2.5.15
       '@slop-lab/qg-check-cargo':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/check-cargo
       '@slop-lab/qg-check-jest':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/check-jest
       '@slop-lab/qg-check-node-test':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/check-node-test
       '@slop-lab/qg-check-runner':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:packages/check-runner
       '@slop-lab/qg-check-unittest':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/check-unittest
       '@slop-lab/qg-check-vitest':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/check-vitest
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:packages/core
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/rule-testing
       '@slop-lab/qg-rules-akb':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/rules-akb
       '@slop-lab/qg-rules-biome':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/rules-biome
       '@slop-lab/qg-rules-cspell':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/rules-cspell
       '@slop-lab/qg-rules-eslint':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/rules-eslint
       '@slop-lab/qg-rules-js':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/rules-js
       '@slop-lab/qg-rules-prettier':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:packages/rules-prettier
       '@types/node':
         specifier: ^24.0.0
@@ -74,19 +75,19 @@ importers:
   examples/cargo:
     devDependencies:
       '@slop-lab/qg':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../../packages/cli
       '@slop-lab/qg-check-cargo':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../../packages/check-cargo
 
   examples/jest:
     devDependencies:
       '@slop-lab/qg':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../../packages/cli
       '@slop-lab/qg-check-jest':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../../packages/check-jest
       jest:
         specifier: 30.5.2
@@ -98,7 +99,7 @@ importers:
         specifier: 2.6.8
         version: 2.6.8
       '@slop-lab/qg':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../../packages/cli
       prettier:
         specifier: 3.10.1
@@ -107,28 +108,28 @@ importers:
   examples/node-test:
     devDependencies:
       '@slop-lab/qg':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../../packages/cli
       '@slop-lab/qg-check-node-test':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../../packages/check-node-test
 
   examples/unittest:
     devDependencies:
       '@slop-lab/qg':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../../packages/cli
       '@slop-lab/qg-check-unittest':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../../packages/check-unittest
 
   examples/vitest:
     devDependencies:
       '@slop-lab/qg':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../../packages/cli
       '@slop-lab/qg-check-vitest':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../../packages/check-vitest
       vitest:
         specifier: 5.0.4
@@ -137,49 +138,49 @@ importers:
   packages/check-cargo:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
 
   packages/check-jest:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
 
   packages/check-node-test:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
 
   packages/check-runner:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
 
   packages/check-unittest:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
 
   packages/check-vitest:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
 
   packages/cli:
     dependencies:
       '@slop-lab/qg-check-runner':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../check-runner
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
       '@slop-lab/qg-rules-recommended':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../rules-recommended
       yaml:
         specifier: ^2.9.1
@@ -190,13 +191,13 @@ importers:
   packages/rule-testing:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
 
   packages/rules-akb:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
       mdast-util-from-markdown:
         specifier: 2.1.0
@@ -209,7 +210,7 @@ importers:
         version: 2.1.1
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
       '@types/mdast':
         specifier: 4.0.4
@@ -218,73 +219,79 @@ importers:
   packages/rules-biome:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
       '@slop-lab/qg-stdin-adapter':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../stdin-adapter
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
   packages/rules-cspell:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
       cspell-lib:
         specifier: ^10.4.0
         version: 10.4.0
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
   packages/rules-eslint:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
       '@slop-lab/qg-stdin-adapter':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../stdin-adapter
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
   packages/rules-files:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
       mdast-util-from-markdown:
         specifier: ^2.0.2
         version: 2.1.0
+      mdast-util-gfm-table:
+        specifier: 2.0.0
+        version: 2.0.0
+      micromark-extension-gfm-table:
+        specifier: 2.1.1
+        version: 2.1.1
       string-width:
         specifier: ^8.3.0
         version: 8.3.0
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
   packages/rules-git:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
   packages/rules-js:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
@@ -293,58 +300,58 @@ importers:
         version: 2.9.1
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
   packages/rules-prettier:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
       '@slop-lab/qg-stdin-adapter':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../stdin-adapter
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
   packages/rules-recommended:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../core
       '@slop-lab/qg-rules-files':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../rules-files
       '@slop-lab/qg-rules-git':
-        specifier: 0.1.1
+        specifier: 0.1.2
         version: link:../rules-git
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
       '@slop-lab/qg-rules-biome':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rules-biome
       '@slop-lab/qg-rules-eslint':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rules-eslint
       '@slop-lab/qg-rules-js':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rules-js
       '@slop-lab/qg-rules-prettier':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rules-prettier
 
   packages/stdin-adapter:
     dependencies:
       '@slop-lab/qg-core':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.2
+        version: link:../core
     devDependencies:
       '@slop-lab/qg-rule-testing':
-        specifier: 0.1.0
+        specifier: 0.1.2
         version: link:../rule-testing
 
 packages:
@@ -1308,10 +1315,6 @@ packages:
   '@sinonjs/fake-timers@15.5.0':
     resolution: {integrity: sha512-i7HpIYIsUmdSTQbtBjs2b3VqMgDsVDWfzVPV3MuUrXVqJNZmzFB8YJeM9SPms2bGg5zg7HvKH31sPS1WoLLRFg==}
 
-  '@slop-lab/qg-core@0.1.0':
-    resolution: {integrity: sha512-NkWb2iNs3nR6YIXGoTEgx33JGUA54sLfolLAqFBV1nLnKT37ugjJf6VqDC5ltuAdw965P4GNJ+mLIXYYPd8QKA==}
-    engines: {node: '>=24.0.0'}
-
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
 
@@ -1737,8 +1740,8 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.0:
+    resolution: {integrity: sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw==}
     engines: {node: '>= 8'}
 
   cspell-config-lib@10.4.0:
@@ -1952,8 +1955,8 @@ packages:
     resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
     engines: {node: '>= 6'}
 
-  glob@13.0.7:
-    resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
+  glob@14.0.6:
+    resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
     engines: {node: 18 || 20 || >=22}
 
   global-directory@5.0.0:
@@ -2089,6 +2092,7 @@ packages:
   jest-cli@30.5.2:
     resolution: {integrity: sha512-YYYxUUVjFgPvgEleKNKMaYGIFgR3l3832Cl0kRL/oCiDZ03v7wImUtquHl2OOBCCNgprjZgBN5bczS/JklPBDg==}
     engines: {node: ^18.14.0 || ^20.0.0 || ^22.0.0 || >=24.0.0}
+    hasBin: true
     peerDependencies:
       node-notifier: ^8.0.1 || ^9.0.0 || ^10.0.0
     peerDependenciesMeta:
@@ -2189,6 +2193,7 @@ packages:
   jest@30.5.2:
     resolution: {integrity: sha512-3gnpdBIza8ijCl3iMV9ChE3hSt1+46865qqod863gQtJr1DixOkAU5DoGbi3u+XlRcw++BhZQMu/y4xBdHBvSQ==}
     engines: {node: ^18.14.0 || ^20.0.0 || ^22.0.0 || >=24.0.0}
+    hasBin: true
     peerDependencies:
       node-notifier: ^8.0.1 || ^9.0.0 || ^10.0.0
     peerDependenciesMeta:
@@ -2467,9 +2472,9 @@ packages:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
     engines: {node: '>=6'}
 
-  minimatch@11.0.1:
-    resolution: {integrity: sha512-t+Vn6DX4wPCxS23y03C0uhF7S1jpi1GfqPrnlEipCJaA2ykiNbMkVlDutZtmvLfRcUN6R8AYVlzTsQrT4RZoLQ==}
-    engines: {node: 18 || 20 || >=22}
+  minimatch@11.0.8:
+    resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
+    engines: {node: 20 || >=22}
 
   minipass@7.1.3:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
@@ -2547,8 +2552,8 @@ packages:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
 
-  path-scurry@2.0.2:
-    resolution: {integrity: sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==}
+  path-scurry@3.0.3:
+    resolution: {integrity: sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==}
     engines: {node: 18 || 20 || >=22}
 
   picocolors@1.1.1:
@@ -2776,6 +2781,7 @@ packages:
   tsdown@0.23.1:
     resolution: {integrity: sha512-MSC2WSOts3in95J334/VIS7KPfor3eCSvndJ6KdoVj9Aak9Kh1aNfz9ws5owhdukuTNSXRdfkPEzA/ihpDD6SA==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    hasBin: true
     peerDependencies:
       '@arethetypeswrong/core': ^0.18.1
       '@tsdown/css': 0.23.1
@@ -2851,6 +2857,7 @@ packages:
 
   update-browserslist-db@1.4.0:
     resolution: {integrity: sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w==}
+    hasBin: true
     peerDependencies:
       browserslist: '>= 4.21.0'
 
@@ -2908,6 +2915,7 @@ packages:
   vitest@5.0.4:
     resolution: {integrity: sha512-z0WxZRV2Sg48wF0FSgMq3TFG8JS38/Qr96vZVZdX6+Em9raQTvnXQvdTFJe2m3rfyJnEHeHQ/snceIdi8D1pVg==}
     engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
+    hasBin: true
     peerDependencies:
       '@edge-runtime/vm': '*'
       '@opentelemetry/api': ^1.9.0
@@ -2954,6 +2962,7 @@ packages:
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
     engines: {node: '>= 8'}
+    hasBin: true
 
   why-is-node-running@3.2.1:
     resolution: {integrity: sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==}
@@ -3630,7 +3639,7 @@ snapshots:
       chalk: 4.1.2
       collect-v8-coverage: 1.0.3
       exit-x: 0.2.2
-      glob: 13.0.7
+      glob: 14.0.6
       graceful-fs: 4.2.12
       istanbul-lib-coverage: 3.2.2
       istanbul-lib-instrument: 6.0.3
@@ -3921,8 +3930,6 @@ snapshots:
   '@sinonjs/fake-timers@15.5.0':
     dependencies:
       '@sinonjs/commons': 3.0.1
-
-  '@slop-lab/qg-core@0.1.0': {}
 
   '@tybys/wasm-util@0.10.5':
     dependencies:
@@ -4270,7 +4277,7 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.0:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -4394,7 +4401,7 @@ snapshots:
 
   execa@5.1.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       get-stream: 6.0.1
       human-signals: 2.1.0
       is-stream: 2.0.1
@@ -4473,11 +4480,11 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@13.0.7:
+  glob@14.0.6:
     dependencies:
-      minimatch: 11.0.1
+      minimatch: 11.0.8
       minipass: 7.1.3
-      path-scurry: 2.0.2
+      path-scurry: 3.0.3
 
   global-directory@5.0.0:
     dependencies:
@@ -4646,7 +4653,7 @@ snapshots:
       chalk: 4.1.2
       ci-info: 4.5.0
       deepmerge: 4.3.1
-      glob: 13.0.7
+      glob: 14.0.6
       graceful-fs: 4.2.12
       jest-circus: 30.5.2
       jest-docblock: 30.5.0
@@ -4802,7 +4809,7 @@ snapshots:
       cjs-module-lexer: 2.3.0
       collect-v8-coverage: 1.0.3
       es-module-lexer: 2.3.2
-      glob: 13.0.7
+      glob: 14.0.6
       graceful-fs: 4.2.12
       jest-haste-map: 30.5.1
       jest-message-util: 30.5.1
@@ -5294,7 +5301,7 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
-  minimatch@11.0.1:
+  minimatch@11.0.8:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.13
@@ -5362,7 +5369,7 @@ snapshots:
 
   path-key@3.1.1: {}
 
-  path-scurry@2.0.2:
+  path-scurry@3.0.3:
     dependencies:
       lru-cache: 11.5.3
       minipass: 7.1.3
@@ -5556,8 +5563,8 @@ snapshots:
   test-exclude@7.0.2:
     dependencies:
       '@istanbuljs/schema': 0.1.6
-      glob: 13.0.7
-      minimatch: 11.0.1
+      glob: 14.0.6
+      minimatch: 11.0.8
 
   tinybench@6.2.3: {}
 

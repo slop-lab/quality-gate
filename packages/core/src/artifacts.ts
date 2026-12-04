@@ -34,7 +34,22 @@ export const defaultGeneratedArtifacts: GeneratedArtifactDefinition[] = [
     files: ["**/*.map"],
     description: "Generated source maps.",
   },
+  {
+    id: "qg/playwright-output",
+    files: [
+      "**/.playwright-mcp/**",
+      "**/playwright-report/**",
+      "**/test-results/**",
+    ],
+    description: "Playwright snapshots, reports and test results.",
+  },
 ];
+
+const buildOutputs: GeneratedArtifactDefinition = {
+  id: "qg/build-output",
+  files: ["**/dist/**", "**/target/**"],
+  description: "Conventional distribution and build directories.",
+};
 
 /** Immutable per-scan registry; plugin contributions do not depend on execution order. */
 export class GeneratedArtifactRegistry implements GeneratedArtifacts {
@@ -51,10 +66,14 @@ export class GeneratedArtifactRegistry implements GeneratedArtifacts {
   ) {
     if (config.defaults !== undefined && typeof config.defaults !== "boolean")
       throw new Error("artifacts.generated.defaults must be a boolean.");
+    const presets = config.presets ?? [];
+    if (!Array.isArray(presets) || presets.some((preset) => preset !== "build"))
+      throw new Error("artifacts.generated.presets may only contain build.");
     validatePatterns(config.include ?? [], "artifacts.generated.include");
     validatePatterns(config.exclude ?? [], "artifacts.generated.exclude");
     const definitions = [
       ...(config.defaults === false ? [] : defaultGeneratedArtifacts),
+      ...(presets.includes("build") ? [buildOutputs] : []),
       ...contributions,
     ];
     if (config.include?.length)

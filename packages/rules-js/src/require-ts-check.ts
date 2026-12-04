@@ -1,18 +1,23 @@
 import {
   type Diagnostic,
   type GeneratedArtifactRuleOptions,
+  GitBaseline,
+  type GitBaselineOptions,
   matchesAnyGlob,
   type Rule,
   type RuleContext,
 } from "@slop-lab/qg-core";
 
-export interface RequireTsCheckOptions extends GeneratedArtifactRuleOptions {
+export interface RequireTsCheckOptions
+  extends GeneratedArtifactRuleOptions,
+    GitBaselineOptions {
   extensions?: string[];
   ignoredPaths?: string[];
   ignoredDirectories?: string[];
 }
 
 const defaults: Required<RequireTsCheckOptions> = {
+  baselineCommit: false,
   extensions: [".js", ".jsx", ".mjs", ".cjs"],
   includeGenerated: false,
   ignoredPaths: [],
@@ -28,12 +33,13 @@ export const requireTsCheckRule: Rule<RequireTsCheckOptions> = {
     defaultSeverity: "error",
     supports: ["changed", "full"],
     scope: "file",
-    requires: ["fileContent", "directoryListings"],
+    requires: ["fileContent", "directoryListings", "process"],
     fixable: "suggestion",
     defaultOptions: defaults,
     ignoreGeneratedArtifacts: true,
   },
   async check(context) {
+    const baseline = new GitBaseline(context);
     const diagnostics: Diagnostic[] = [];
     for (const path of await candidatePaths(context)) {
       const resolved = context.resolveConfig(path);
@@ -45,6 +51,8 @@ export const requireTsCheckRule: Rule<RequireTsCheckOptions> = {
       )
         continue;
       if (hasEffectiveTsCheck(await context.fs.readFile(path))) continue;
+      const previous = await baseline.read(options.baselineCommit, path);
+      if (previous !== undefined && !hasEffectiveTsCheck(previous)) continue;
       diagnostics.push({
         ruleId: requireTsCheckRule.metadata.id,
         severity: resolved.severity,

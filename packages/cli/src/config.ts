@@ -239,6 +239,12 @@ function normalizeConfig(value: unknown, path: string): QualityGateConfig {
       typeof generated.defaults !== "boolean"
     )
       throw new Error("artifacts.generated.defaults must be a boolean");
+    const presets =
+      generated?.presets === undefined
+        ? undefined
+        : requireStrings(generated.presets, "artifacts.generated.presets");
+    if (presets?.some((preset) => preset !== "build"))
+      throw new Error("artifacts.generated.presets may only contain build");
     config.artifacts =
       generated === undefined
         ? {}
@@ -247,6 +253,9 @@ function normalizeConfig(value: unknown, path: string): QualityGateConfig {
               ...(generated.defaults === undefined
                 ? {}
                 : { defaults: generated.defaults as boolean }),
+              ...(presets === undefined
+                ? {}
+                : { presets: presets as "build"[] }),
               ...(generated.include === undefined
                 ? {}
                 : {

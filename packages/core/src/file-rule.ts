@@ -18,6 +18,7 @@ export interface FilePathRuleDefinition<TOptions extends FilePathOptions> {
   name: string;
   description: string;
   defaultOptions?: TOptions;
+  ignoreGeneratedArtifacts?: boolean;
   /** Extra inputs used by the custom validator, in addition to directory listings. */
   requires?: string[];
   /** Recheck all selected files when these root-relative inputs change. */
@@ -44,6 +45,7 @@ export function createFilePathRule<
       description: definition.description,
       defaultSeverity: "error",
       defaultEnabled: false,
+      ignoreGeneratedArtifacts: definition.ignoreGeneratedArtifacts,
       supports: ["changed", "full"],
       scope: "file",
       requires: [

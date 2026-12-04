@@ -173,7 +173,7 @@ test("required sections and single-line inventory bullets are enforced", () => {
     "### Rationale",
     "### Unexpected",
   );
-  const { issues } = parseDirectoryMd(source);
+  const { issues } = parseDirectoryMd(source, "detailed");
   assert(
     issues.some(({ message }) =>
       message.includes("Missing required heading: Rationale"),
@@ -185,4 +185,43 @@ test("required sections and single-line inventory bullets are enforced", () => {
     ),
   );
   assert(issues.some(({ message }) => message.includes("inventory bullet")));
+});
+
+test("concise inventories are checked by default without requiring a root document", async (t) => {
+  const fixture = await createFixture({
+    "README.md": "# Root\n",
+    "child/DIRECTORY.md":
+      "# Child\n\n## Overview\n\nOwns the child code.\n\n## Files\n\n- `stale.txt`: Old file.\n",
+    "child/current.txt": "new path",
+  });
+  t.after(() => fixture.cleanup());
+  const git = (...args: string[]) => exec("git", args, { cwd: fixture.root });
+  await git("init", "--quiet");
+  await git("add", ".");
+  const options = { root: fixture.root, rules: [rule], mode: "full" as const };
+  const messages = async (ruleOptions?: object) =>
+    (
+      await runQualityGate({
+        ...options,
+        config: ruleOptions
+          ? { rules: { [id]: ["error", ruleOptions] } }
+          : undefined,
+      })
+    ).diagnostics
+      .map(({ message }) => message)
+      .sort();
+  assert.deepEqual(await messages(), [
+    "Inventory pattern matches no path: stale.txt.",
+    "List child/current.txt in child/DIRECTORY.md.",
+  ]);
+  assert.ok(
+    (await messages({ requireRoot: true })).some((message) =>
+      message.startsWith("Add DIRECTORY.md"),
+    ),
+  );
+  assert.ok(
+    (await messages({ mode: "detailed" })).includes(
+      "Missing required heading: Purpose.",
+    ),
+  );
 });

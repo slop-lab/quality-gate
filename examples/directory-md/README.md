@@ -1,22 +1,22 @@
 # Directory Markdown policy and navigation
 
-Enable `docs/directory-md-policy` in QG's built-in rules. It is off by default.
-This example's [configuration](qg.config.yaml) enables it and declares routine
-paths that don't need descriptions.
+`docs/directory-md-policy` validates existing inventories by default. This
+example's [configuration](qg.config.yaml) declares routine paths that don't need
+descriptions. Set `requireRoot: true` if uncovered files must have a root inventory.
 
 ## Document format
 
-See the [sample DIRECTORY.md](DIRECTORY.md). Start with one `#` title, then
-`## Overview` with `### Purpose`, `### Rationale`, and `### Responsibilities`
-in order. Each of the three sections needs content. The overview may end
-with `### Integration Review` and `### Implementation` in either order.
-Next comes the required `## Files`, then an optional `## Details`. Other
-headings at the document's top level and duplicate sections are errors.
+Start with one `#` title, `## Overview` with useful prose, and `## Files`.
+See the [sample DIRECTORY.md](DIRECTORY.md) for optional subsections. `Purpose`,
+`Rationale`, and `Responsibilities` may appear under `Overview` in that order;
+they are required only in `mode: detailed`. The overview may end with
+`### Integration Review` and `### Implementation` in either order. `## Details`
+may follow `Files`. Unknown, duplicate and out-of-order headings are errors.
 
 Inventory rows have the form `` - `relative/path`: description ``. Each file
-belongs to its closest ancestor with a `DIRECTORY.md`. If no nearer document
-covers a file, use the root document. A tracked `DIRECTORY.md` describes itself
-implicitly. A directory entry can point to a child with its own inventory,
+belongs to its closest ancestor with a `DIRECTORY.md`. Files without such an
+ancestor are unchecked unless a root inventory is required. A tracked document
+describes itself implicitly. A directory entry can point to a child with its own inventory,
 but cannot cover files owned by that child. Empty `Files` sections are allowed
 when there are no other paths to list.
 

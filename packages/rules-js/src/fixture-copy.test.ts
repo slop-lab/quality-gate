@@ -107,3 +107,39 @@ fixtures.createFixtureFromDirectory('actual');
     2,
   );
 });
+
+test("conventional JS test suffixes work without configuration and path overrides can add others", async (t) => {
+  const contents = `${directoryFixtureCopyCall}('fixture');`;
+  const fixture = await createFixture({
+    "web.test.mjs": contents,
+    "unit.spec.cjs": contents,
+    "web-browser.mjs": contents,
+    "helper.mjs": contents,
+  });
+  t.after(() => fixture.cleanup());
+  const result = await runRule({
+    fixture,
+    rule: noDirectoryFixtureCopyRule,
+    config: {
+      overrides: [
+        {
+          files: ["web-browser.mjs"],
+          rules: {
+            "test/no-directory-fixture-copy": [
+              "error",
+              { testFileSuffixes: ["-browser.mjs"] },
+            ],
+          },
+        },
+      ],
+    },
+  });
+  assert.deepEqual(
+    result.diagnostics.map(({ path, severity }) => [path, severity]),
+    [
+      ["unit.spec.cjs", "warning"],
+      ["web-browser.mjs", "error"],
+      ["web.test.mjs", "warning"],
+    ],
+  );
+});

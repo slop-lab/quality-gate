@@ -13,6 +13,9 @@ import {
 } from "./directory-md.js";
 
 export interface DirectoryMdOptions {
+  mode?: "concise" | "detailed";
+  /** Also require a root inventory for files without a nearer document. */
+  requireRoot?: boolean;
   /** Repository-relative file globs or directory globs with a trailing slash. */
   ignoredPaths?: string[];
 }
@@ -30,23 +33,32 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
     description:
       "Validates DIRECTORY.md sections and their inventories of Git-visible paths.",
     defaultSeverity: "error",
-    defaultEnabled: false,
     supports: ["changed", "full"],
     scope: "file",
     requires: ["fileContent", "process"],
     fixable: "none",
-    defaultOptions: { ignoredPaths: [] },
+    defaultOptions: { ignoredPaths: [], mode: "concise", requireRoot: false },
   },
   async check(context) {
     if (context.mode === "changed" && !context.changes.length) return [];
-    const tracked = new Set(
-      await gitPaths(context, "--cached", "--deduplicate"),
+    const rootConfig = context.resolveConfig(directoryMdFilename);
+    if (
+      rootConfig.options.requireRoot !== undefined &&
+      typeof rootConfig.options.requireRoot !== "boolean"
+    )
+      throw new Error(`${directoryMdRuleId}: requireRoot must be a boolean.`);
+    const index = await gitPaths(
+      context,
+      ["--cached", "--deduplicate"],
+      !rootConfig.options.requireRoot,
     );
+    if (!index) return [];
+    const tracked = new Set(index);
     const untracked = context.staged
       ? []
-      : await gitPaths(context, "--others", "--exclude-standard");
+      : ((await gitPaths(context, ["--others", "--exclude-standard"])) ?? []);
     if (!context.staged) {
-      for (const deleted of await gitPaths(context, "--deleted"))
+      for (const deleted of (await gitPaths(context, ["--deleted"])) ?? [])
         tracked.delete(deleted);
     }
     const paths = [...tracked, ...untracked].sort();
@@ -55,6 +67,7 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
         .filter((path) => posix.basename(path) === directoryMdFilename)
         .map((path) => posix.dirname(path)),
     );
+    if (!documents.size && !rootConfig.options.requireRoot) return [];
     const owners = new Map<string, string>();
     function owner(directory: string): string {
       if (directory === "." || documents.has(directory)) return directory;
@@ -125,14 +138,20 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
         });
       };
       if (!documents.has(directory)) {
-        if (contents.files.some((file) => !isIgnored(file))) {
+        if (
+          config.options.requireRoot &&
+          contents.files.some((file) => !isIgnored(file))
+        ) {
           report(
             `Add ${path} to describe files without a nearer directory document.`,
           );
         }
         continue;
       }
-      const document = parseDirectoryMd(await context.fs.readFile(path));
+      const document = parseDirectoryMd(
+        await context.fs.readFile(path),
+        config.options.mode,
+      );
       for (const issue of document.issues) report(issue.message, issue.line);
       if (document.issues.length) continue;
 
@@ -225,13 +244,21 @@ function relativeTo(directory: string, path: string): string {
 
 async function gitPaths(
   context: Context,
-  ...args: string[]
-): Promise<string[]> {
+  args: string[],
+  allowOutsideGit = false,
+) {
   const result = await context.process.exec({
     command: "git",
     args: ["ls-files", "-z", ...args],
     cwd: context.root,
+    env: { LC_ALL: "C" },
   });
+  if (
+    allowOutsideGit &&
+    result.exitCode === 128 &&
+    result.stderr.startsWith("fatal: not a git repository")
+  )
+    return undefined;
   if (result.exitCode !== 0)
     throw new Error(`git ls-files failed: ${result.stderr.trim()}`);
   return result.stdout.split("\0").filter(Boolean);

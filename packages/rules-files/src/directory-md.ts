@@ -4,6 +4,8 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 export const directoryMdFilename = "DIRECTORY.md";
 export const directoryMdRuleId = "docs/directory-md-policy";
 
+export type DirectoryMdMode = "concise" | "detailed";
+
 const headings = {
   Overview: { depth: 2, order: 1 },
   Purpose: { depth: 3, order: 2 },
@@ -14,7 +16,7 @@ const headings = {
   Files: { depth: 2, order: 6 },
   Details: { depth: 2, order: 7 },
 } as const;
-const required = [
+const detailedSections = [
   "Overview",
   "Purpose",
   "Rationale",
@@ -48,7 +50,12 @@ function validPattern(pattern: string): boolean {
 }
 
 /** Shared parser for the rule and read-only navigation tools. */
-export function parseDirectoryMd(content: string) {
+export function parseDirectoryMd(
+  content: string,
+  mode: DirectoryMdMode = "concise",
+) {
+  if (mode !== "concise" && mode !== "detailed")
+    throw new Error(`${directoryMdRuleId}: mode must be concise or detailed.`);
   const comments = new DocumentSuppressions(content).directives;
   const lineDirectives = new Map<number, number>();
   const parts: string[] = [];
@@ -165,12 +172,23 @@ export function parseDirectoryMd(content: string) {
       }
     }
   }
-  for (const name of required) {
+  for (const name of mode === "detailed"
+    ? detailedSections
+    : (["Overview", "Files"] as const)) {
     if (!sections.has(name))
       issues.push({ line: 1, message: `Missing required heading: ${name}.` });
   }
   for (const [name, section] of sections) {
-    if (name !== "Overview" && name !== "Files" && !section.body) {
+    if (
+      name !== "Files" &&
+      !section.body &&
+      (name !== "Overview" ||
+        !(
+          sections.has("Purpose") ||
+          sections.has("Rationale") ||
+          sections.has("Responsibilities")
+        ))
+    ) {
       issues.push({
         line: section.start,
         message: `Add content under ${name}.`,

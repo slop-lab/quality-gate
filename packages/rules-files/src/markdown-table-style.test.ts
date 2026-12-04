@@ -127,6 +127,19 @@ test("allows numeric first-column data without a row-number header", async (t) =
   );
 });
 
+test("keeps explicitly numbered data whose values are not the row positions", async (t) => {
+  const fixture = await createFixture({
+    "README.md":
+      "| Order | Package |\n| --- | --- |\n| 2 | core |\n| 5 | cli |\n",
+  });
+  t.after(() => fixture.cleanup());
+  assert.deepEqual(
+    (await runRule({ fixture, rule: noRedundantTableRowNumbersRule }))
+      .diagnostics,
+    [],
+  );
+});
+
 test("allows canonical tables and ignores table-like fenced code", async (t) => {
   const fixture = await createFixture({
     "README.md": `| Metric | Value |

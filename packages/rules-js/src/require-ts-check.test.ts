@@ -158,3 +158,55 @@ test("staged checks require the directive in index contents, not just the workin
   await fixture.write("script.js", "// @ts-nocheck\nconst value = 1;\n");
   assert.deepEqual((await runQualityGate(options)).diagnostics, []);
 });
+
+test("a pinned commit exempts unchecked legacy files only at their original paths", async (t) => {
+  const fixture = await createFixture({
+    "legacy.mjs": "console.log(1);",
+    "checked.js": "// @ts-check\nconsole.log(2);",
+    "old.cjs": "console.log(3);",
+  });
+  t.after(() => fixture.cleanup());
+  const exec = promisify(execFile);
+  const git = (...args: string[]) => exec("git", args, { cwd: fixture.root });
+  await git("init", "--quiet");
+  await git("add", ".");
+  await git(
+    "-c",
+    "user.name=QG",
+    "-c",
+    "user.email=qg@example.test",
+    "-c",
+    "commit.gpgSign=false",
+    "commit",
+    "--no-verify",
+    "-qm",
+    "Baseline",
+  );
+  const baselineCommit = (await git("rev-parse", "HEAD")).stdout.trim();
+  await git("mv", "old.cjs", "moved.cjs");
+  await fixture.write("legacy.mjs", "console.log(4);");
+  await fixture.write("checked.js", "console.log(2);");
+  await fixture.write("new.mjs", "console.log(1);");
+  await git("add", ".");
+  const config = {
+    rules: {
+      "js/require-ts-check": {
+        severity: "error" as const,
+        options: { baselineCommit },
+      },
+    },
+  };
+  for (const mode of ["full", "changed"] as const) {
+    const { diagnostics } = await runQualityGate({
+      root: fixture.root,
+      staged: mode === "changed",
+      rules: [requireTsCheckRule],
+      config,
+      mode,
+    });
+    assert.deepEqual(
+      diagnostics.map(({ path }) => path),
+      ["checked.js", "moved.cjs", "new.mjs"],
+    );
+  }
+});

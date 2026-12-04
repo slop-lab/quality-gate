@@ -133,6 +133,7 @@ export interface GeneratedArtifactDefinition {
 
 export interface GeneratedArtifactsConfig {
   defaults?: boolean;
+  presets?: "build"[];
   include?: string[];
   exclude?: string[];
 }

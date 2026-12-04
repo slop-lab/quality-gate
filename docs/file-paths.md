@@ -35,6 +35,7 @@ Both rules accept:
 | `files` | `["**"]` | Root-relative globs selecting files to check. |
 | `ignoredPaths` | `[]` | Root-relative globs excluding files. |
 | `ignoredDirectories` | `.git`, `.local`, `.qg`, `node_modules`, `dist` | Directory names skipped during discovery and validation. |
+| `includeGenerated` | `false` | Check paths classified as generated. |
 
 Full scans discover files under the root. Changed scans inspect changed files,
 including rename/copy destinations, and skip deletions. Staged scans use the
@@ -43,9 +44,10 @@ are not traversed in full scans. The root `ignoredDirectories` controls full-sca
 traversal; remove a directory name there to inspect its contents.
 
 Normal rule overrides, nested configuration, severity, and recovery `message`
-apply. Naming and layout policies also inspect generated files outside ignored
-directories; generated-content exemptions do not waive path integrity policies.
-Use `ignoredPaths` to exempt generated names explicitly.
+apply. Both allowlists reuse [shared artifact classification](generated-artifacts.md)
+instead of requiring repeated `ignoredPaths` lists. Set `includeGenerated: true`
+where generated names are part of a contract. Other layout and Git integrity
+checks keep their own eligibility policies.
 
 ## Policies written in code
 

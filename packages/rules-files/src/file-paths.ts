@@ -2,10 +2,13 @@ import { posix } from "node:path";
 import {
   createFilePathRule,
   type FilePathOptions,
+  type GeneratedArtifactRuleOptions,
   type Rule,
 } from "@slop-lab/qg-core";
 
-export interface AllowedFilePathOptions extends FilePathOptions {
+export interface AllowedFilePathOptions
+  extends FilePathOptions,
+    GeneratedArtifactRuleOptions {
   /** Regular expressions matched against the entire filename or root-relative path. */
   allowedPatterns?: string[];
 }
@@ -17,6 +20,7 @@ function allowedRule(target: "name" | "path"): Rule<AllowedFilePathOptions> {
     name: target === "name" ? "Allowed filename" : "Allowed file path",
     description: `Restricts file ${target === "name" ? "names" : "paths"} to configured regular expressions. Explicit opt-in required.`,
     defaultOptions: { allowedPatterns: [] },
+    ignoreGeneratedArtifacts: true,
     validate(path, context) {
       const patterns = stringList(
         context.options.allowedPatterns,

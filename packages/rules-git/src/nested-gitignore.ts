@@ -16,6 +16,7 @@ export const noNestedGitignorePatternsRule: Rule = {
     description:
       "Keeps path-specific ignore patterns near the directories they describe.",
     defaultSeverity: "error",
+    defaultEnabled: false,
     supports: ["changed", "full"],
     scope: "file",
     requires: ["fileContent", "directoryListings"],

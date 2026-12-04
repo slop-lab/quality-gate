@@ -37,6 +37,27 @@ test("generated classifications cover root and nested artifacts and allow explic
   );
 });
 
+test("report defaults and opt-in build output apply to nested paths without hiding similarly named files", () => {
+  const registry = new GeneratedArtifactRegistry([], {
+    presets: ["build"],
+    exclude: ["tools/target/manual.md"],
+  });
+  for (const path of [
+    ".playwright-mcp/run.md",
+    "web/test-results/result.json",
+    "playwright-report/index.html",
+    "lib/dist/app.js",
+    "tools/target/release/main",
+  ])
+    assert.equal(registry.isGenerated(path), true, path);
+  assert.equal(registry.isGenerated("tools/target/manual.md"), false);
+  assert.equal(registry.isGenerated("web/test-results.ts"), false);
+  assert.equal(
+    new GeneratedArtifactRegistry().isGenerated("tools/target/manual.md"),
+    false,
+  );
+});
+
 test("plugin contributions are copied, deduplicated by id, and retain per-provider exceptions", () => {
   const definition = {
     id: "example/codegen",

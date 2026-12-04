@@ -23,10 +23,16 @@ test("suggests local placements without changing pattern scope or negation", asy
     "node_modules/dependency/.gitignore": "lib/generated/tools/*/out\n",
   });
   t.after(() => fixture.cleanup());
+  assert.deepEqual(
+    (await runRule({ fixture, rule: noNestedGitignorePatternsRule }))
+      .diagnostics,
+    [],
+  );
 
   const { diagnostics } = await runRule({
     fixture,
     rule: noNestedGitignorePatternsRule,
+    severity: "error",
   });
   assert.deepEqual(
     diagnostics.map(({ path, line, suggestedFix }) => [
@@ -68,6 +74,7 @@ test("changed scans check the rename destination but not deletions or unchanged 
   const { diagnostics } = await runRule({
     fixture,
     rule: noNestedGitignorePatternsRule,
+    severity: "error",
     mode: "changed",
     changes: [
       { status: "renamed", oldPath: "old/.gitignore", path: "src/.gitignore" },

@@ -14,7 +14,7 @@ checks use the working tree; staged rules use the index snapshot.
 | Filename/path rules | Kebab-case source names and TypeScript source under package `src` directories, matching the build layout. |
 | Companion requirements | Every workspace package includes its README, license and TypeScript project. |
 | Directory inventory | Root `DIRECTORY.md` covers Git-visible source not owned by a nearer inventory. |
-| Local rule provider | Package names follow directory names; license and Node.js engines match the root; internal dependencies use exact publishable versions and resolve to workspace manifests. |
+| Local rule provider | Public metadata, version, and internal pins match the release; private workspace dependencies are rejected. |
 | Shared checks API | `@slop-lab/qg-check-runner` runs checks and loads the selected adapter. |
 | Shared command checks | Complete Biome validation, Markdown style, and package builds/type checks. |
 | Node test adapter | Compiled package tests and repository script tests, with concise failure output. |
@@ -79,9 +79,9 @@ just audit
 
 `just qg` builds the CLI before running it. `just ci` builds once before running
 the full rule scan, Biome, Markdown lint, and package and script tests in
-parallel. The npm dry-run preview follows those checks because its prepack
-scripts write build output. `just release-check` runs the same gate. Package
-previews include all public packages, and never publish them.
+parallel. The npm preview inspects the built artifacts offline without running
+package scripts. `just release-check` runs the same gate, previews all public
+packages, and never publishes them.
 
 `just audit` runs `pnpm audit` separately and exposes its output and exit
 status. Use it for manual or scheduled audits; it is not part of the merge gate.

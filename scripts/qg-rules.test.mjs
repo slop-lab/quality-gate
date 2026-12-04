@@ -7,15 +7,26 @@ import { ruleProvider } from "./qg-rules.mjs";
 
 const [rule] = await createRulesFromProvider(ruleProvider);
 const release = {
-  version: "0.1.0",
+  version: "0.1.2",
   license: "MIT",
   engines: { node: ">=24.0.0" },
 };
 const manifest = {
   ...release,
-  version: "0.1.1",
   name: "@slop-lab/qg-core",
   publishConfig: { access: "public" },
+  files: ["dist/*.mjs", "dist/*.mjs.map", "dist/*.d.mts", "dist/*.d.mts.map"],
+  exports: { ".": "./dist/index.mjs", "./package.json": "./package.json" },
+  repository: {
+    type: "git",
+    url: "git+https://github.com/slop-lab/quality-gate.git",
+    directory: "packages/core",
+  },
+};
+const rulesFiles = {
+  ...manifest,
+  name: "@slop-lab/qg-rules-files",
+  repository: { ...manifest.repository, directory: "packages/rules-files" },
 };
 
 /** @param {Record<string, unknown>} changes */
@@ -26,7 +37,7 @@ function files(changes = {}) {
   };
 }
 
-test("repository provider accepts independently versioned public packages", async (t) => {
+test("repository provider accepts a public manifest with aligned release metadata", async (t) => {
   const fixture = await createFixture(files());
   t.after(() => fixture.cleanup());
   assert.deepEqual(
@@ -35,19 +46,16 @@ test("repository provider accepts independently versioned public packages", asyn
   );
 });
 
-test("repository provider accepts an older exact internal dependency version", async (t) => {
+test("repository provider rejects an older exact internal dependency version", async (t) => {
   const fixture = await createFixture({
     ...files({ dependencies: { "@slop-lab/qg-rules-files": "0.1.0" } }),
-    "packages/rules-files/package.json": JSON.stringify({
-      ...manifest,
-      name: "@slop-lab/qg-rules-files",
-      version: "0.1.1",
-    }),
+    "packages/rules-files/package.json": JSON.stringify(rulesFiles),
   });
   t.after(() => fixture.cleanup());
-  assert.deepEqual(
-    (await runRule({ fixture, rule, severity: "error" })).diagnostics,
-    [],
+  const { diagnostics } = await runRule({ fixture, rule, severity: "error" });
+  assert.match(
+    diagnostics[0]?.message ?? "",
+    /must match the workspace version/,
   );
 });
 
@@ -55,13 +63,12 @@ test("repository provider reports manifest mismatches and unpublished dependency
   const fixture = await createFixture({
     ...files({
       name: "@slop-lab/qg-other",
-      dependencies: { "@slop-lab/qg-rules-files": "workspace:*" },
+      dependencies: {
+        "@slop-lab/qg-rules-files": "workspace:*",
+        alias: "npm:@this-project/internal@1.0.0",
+      },
     }),
-    "packages/rules-files/package.json": JSON.stringify({
-      ...manifest,
-      name: "@slop-lab/qg-rules-files",
-      version: "0.1.1",
-    }),
+    "packages/rules-files/package.json": JSON.stringify(rulesFiles),
   });
   t.after(() => fixture.cleanup());
   const result = await runRule({ fixture, rule, severity: "error" });
@@ -69,13 +76,14 @@ test("repository provider reports manifest mismatches and unpublished dependency
   assert.match(message, /name must be @slop-lab\/qg-core/);
   assert.match(message, /npm-publishable version/);
   assert.match(message, /must use an exact semantic version/);
+  assert.match(message, /must not reference a private workspace/);
 });
 
 test("a non-string internal dependency version is rejected even when its workspace manifest exists", async (t) => {
   const name = "@slop-lab/qg-rules-files";
   const fixture = await createFixture({
     ...files({ optionalDependencies: { [name]: null } }),
-    "packages/rules-files/package.json": JSON.stringify({ ...manifest, name }),
+    "packages/rules-files/package.json": JSON.stringify(rulesFiles),
   });
   t.after(() => fixture.cleanup());
   const { diagnostics } = await runRule({ fixture, rule, severity: "error" });
@@ -107,21 +115,13 @@ test("a root metadata change rechecks unchanged workspace manifests", async (t) 
 
 test("a dependency manifest change rechecks unchanged dependent manifests", async (t) => {
   const fixture = await createFixture({
-    ...files({ dependencies: { "@slop-lab/qg-rules-files": "^0.1.0" } }),
-    "packages/rules-files/package.json": JSON.stringify({
-      ...manifest,
-      name: "@slop-lab/qg-rules-files",
-      version: "0.1.0",
-    }),
+    ...files({ dependencies: { "@slop-lab/qg-rules-files": "0.1.2" } }),
+    "packages/rules-files/package.json": JSON.stringify(rulesFiles),
   });
   t.after(() => fixture.cleanup());
   await fixture.write(
     "packages/rules-files/package.json",
-    JSON.stringify({
-      ...manifest,
-      name: "@slop-lab/qg-rules-files",
-      version: "0.1.1",
-    }),
+    JSON.stringify({ ...rulesFiles, version: "0.1.1" }),
   );
   const result = await runRule({
     fixture,
@@ -133,5 +133,8 @@ test("a dependency manifest change rechecks unchanged dependent manifests", asyn
     mode: "changed",
   });
   assert.equal(result.diagnostics[0]?.path, "packages/core/package.json");
-  assert.match(result.diagnostics[0]?.message ?? "", /exact semantic version/);
+  assert.match(
+    result.diagnostics[0]?.message ?? "",
+    /must match the workspace version/,
+  );
 });

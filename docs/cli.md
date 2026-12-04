@@ -338,6 +338,10 @@ The opt-in `files/required-companions` rule supports conditions based on nearby
 files, such as requiring a package README wherever a manifest exists.
 See [file policies](file-policies.md) for configuration and discovery semantics.
 
+`docs/directory-md-policy` checks existing inventories by default; it does not
+require new ones. See the [directory inventory example](../examples/directory-md/)
+for the concise format and stricter options.
+
 ## JavaScript type checking
 
 `js/require-ts-check`, provided by the separately installed
@@ -362,23 +366,25 @@ rules:
   js/require-ts-check:
     severity: error
     options:
-      ignoredPaths: ["vendor/**", "**/*.min.js"]
+      ignoredPaths: ["vendor/**"]
 ```
 
 `extensions` and `ignoredDirectories` can override the defaults. `.git`,
 `.local`, `.qg`, `node_modules`, and `dist` are ignored by default. Nested
 configuration and path overrides can disable the rule for specific files.
+For legacy files, use a [pinned baseline](generated-artifacts.md#reducing-legacy-violations)
+instead of a list of per-file exclusions.
 
 ## Markdown characters
 
 `markdown/allowed-characters` is enabled by the recommended rule set. It
 checks `.md`, `.markdown`, and `.mdx` files (case-insensitive), including code
-blocks, links, and comments. The default allows printable ASCII U+0020 through
-U+007E plus tab, CR, and LF. This includes English letters, digits, straight
-quotes (`'` and `"`), and ASCII Markdown punctuation. Curly quotes, Unicode
-dashes, non-breaking spaces, zero-width characters, emoji, and non-ASCII
-letters require an explicit exception. Diagnostics identify each character
-with its Unicode code point and one-based line and UTF-16 column.
+blocks, links, and comments. The default allows printable ASCII, tab, CR, LF,
+and common visible typography: curly quotes, dashes, ellipses, arrows, math
+signs, and box-drawing symbols. Invisible spacing or controls, full-width
+lookalikes, emoji, and non-ASCII letters still require an explicit exception.
+Set `allowTypography: false` to restore ASCII-only defaults. Diagnostics give
+the Unicode code point and one-based line and UTF-16 column.
 
 Add languages or characters in the project's `.qg.yaml`:
 
@@ -388,7 +394,7 @@ rules:
     severity: error
     options:
       allowedLanguages: [ko, ja]
-      allowedCharacters: ["\u2192"] # An arrow; literal characters also work.
+      allowedCharacters: ["\u2103"] # Degrees Celsius sign.
       ignoredPaths: ["vendor/**"]
   qg/require-suppression-reason: error
 ```
@@ -396,9 +402,9 @@ rules:
 `allowedLanguages` accepts language tags such as `ko`, `ja`, `fr`, or
 `zh-TW` and permits letters, marks, and numbers in their writing systems.
 Korean permits Hangul; Japanese permits Hiragana, Katakana, and Han.
-These are writing-system allowances, not dictionary checks. Punctuation and
-invisible formatting characters remain restricted. English tags retain the
-ASCII baseline. `allowedScripts` accepts Unicode script names such as `Greek`
+These are writing-system allowances, not dictionary checks. They do not permit
+additional punctuation or invisible formatting characters. English tags do not
+extend the default alphabet. `allowedScripts` accepts Unicode script names such as `Greek`
 or `Cyrillic` for explicit writing-system control. `allowedCharacters` adds
 the code points in each string, including explicitly requested punctuation.
 Unicode escapes work in YAML double-quoted strings.
@@ -416,8 +422,9 @@ see [Markdown table style](markdown-tables.md).
 `git/no-ignored-tracked-files` checks the complete index. Remove reported
 files from the index, narrow the ignore, or configure `ignoredPaths`.
 
-`git/no-nested-gitignore-patterns` reports patterns that begin with two or more
-literal directory components before the target or first wildcard directory.
+The opt-in `git/no-nested-gitignore-patterns` checks placement, not Git behavior.
+It reports patterns that begin with two or more literal directory components
+before the target or first wildcard directory.
 For example, move `src/packages/*/node_modules` from the root `.gitignore` to
 `src/.gitignore` as `/packages/*/node_modules`. This keeps one literal directory
 component in the local pattern and preserves its relative scope. Shared patterns

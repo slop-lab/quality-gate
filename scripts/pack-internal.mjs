@@ -16,7 +16,11 @@ import {
 } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { findWorkspacePackages } from "./workspace-packages.mjs";
+import {
+  findWorkspacePackages,
+  orderRuntimePackages,
+  runtimeFields,
+} from "./workspace-packages.mjs";
 
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const [sha, output, ...extra] = process.argv.slice(2);
@@ -53,11 +57,6 @@ function verifyCheckout() {
 
 verifyCheckout();
 const suffix = `-pre${sha.slice(0, 12)}`;
-const runtimeFields = [
-  "dependencies",
-  "optionalDependencies",
-  "peerDependencies",
-];
 const dependencyFields = [...runtimeFields, "devDependencies"];
 const packages = findWorkspacePackages(join(root, "packages")).map((dir) => {
   const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -95,28 +94,7 @@ for (const { manifest, version } of packages) {
   }
 }
 
-/** @param {typeof packages[number]} pkg */
-function runtimeDependencies(pkg) {
-  return Object.assign(
-    {},
-    ...runtimeFields.map((field) => pkg.manifest[field]),
-  );
-}
-
-// Order by consumer dependencies, not by build-only dependencies.
-const ordered = [];
-const pending = new Set(packages);
-while (pending.size > 0) {
-  const next = [...pending].find((pkg) =>
-    Object.keys(runtimeDependencies(pkg)).every((name) => {
-      const target = byName.get(name);
-      return !target || !pending.has(target);
-    }),
-  );
-  if (!next) throw new Error("Cycle in prerelease runtime dependencies");
-  ordered.push(next);
-  pending.delete(next);
-}
+const ordered = orderRuntimePackages(packages);
 const plan = ordered.map(({ manifest, version, filename }) => ({
   name: manifest.name,
   version,

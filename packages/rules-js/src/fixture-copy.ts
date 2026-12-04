@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import type {
   Diagnostic,
   GeneratedArtifactRuleOptions,
@@ -15,7 +16,11 @@ export interface NoDirectoryFixtureCopyOptions
 const defaultOptions: Required<NoDirectoryFixtureCopyOptions> = {
   ignoredDirectories: [".git", "dist", "node_modules"],
   includeGenerated: false,
-  testFileSuffixes: [".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx"],
+  testFileSuffixes: ["test", "spec"].flatMap((kind) =>
+    ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"].map(
+      (ext) => `.${kind}.${ext}`,
+    ),
+  ),
 };
 
 export const noDirectoryFixtureCopyRule: Rule<NoDirectoryFixtureCopyOptions> = {
@@ -33,19 +38,22 @@ export const noDirectoryFixtureCopyRule: Rule<NoDirectoryFixtureCopyOptions> = {
     ignoreGeneratedArtifacts: true,
   },
   async check(context) {
-    const options = {
-      ...defaultOptions,
-      ...context.options,
-    };
     const paths =
       context.mode === "changed"
-        ? changedTestPaths(context, options)
-        : await collectTestFiles(context, options);
+        ? changedTestPaths(context)
+        : await collectTestFiles(context);
     const diagnostics: Diagnostic[] = [];
 
     for (const path of paths) {
+      const resolved = context.resolveConfig(path);
+      const options = { ...defaultOptions, ...resolved.options };
       if (
-        !context.resolveConfig(path).enabled ||
+        !resolved.enabled ||
+        !isTestFile(path, options) ||
+        shouldIgnoreDirectory(
+          posix.dirname(path),
+          options.ignoredDirectories,
+        ) ||
         !(await context.fs.isFile(path))
       )
         continue;
@@ -53,7 +61,7 @@ export const noDirectoryFixtureCopyRule: Rule<NoDirectoryFixtureCopyOptions> = {
       for (const location of findCalls(content, path)) {
         diagnostics.push({
           ruleId: noDirectoryFixtureCopyRule.metadata.id,
-          severity: context.severity,
+          severity: resolved.severity,
           message:
             "Prefer focused createFixture data over copying a fixture directory.",
           path,
@@ -79,24 +87,16 @@ interface Location {
   column: number;
 }
 
-function changedTestPaths(
-  context: RuleContext,
-  options: Required<NoDirectoryFixtureCopyOptions>,
-): string[] {
+function changedTestPaths(context: RuleContext): string[] {
   const paths = new Set<string>();
   for (const change of context.changes) {
-    for (const path of [change.path, change.oldPath]) {
-      if (path && isTestFile(path, options)) {
-        paths.add(path);
-      }
-    }
+    if (change.status !== "deleted") paths.add(change.path);
   }
   return [...paths].sort();
 }
 
 async function collectTestFiles(
-  context: RuleContext,
-  options: Required<NoDirectoryFixtureCopyOptions>,
+  context: RuleContext<NoDirectoryFixtureCopyOptions>,
 ): Promise<string[]> {
   const files: string[] = [];
   const pending = ["."];
@@ -106,14 +106,19 @@ async function collectTestFiles(
     directory !== undefined;
     directory = pending.shift()
   ) {
-    if (shouldIgnoreDirectory(directory, options.ignoredDirectories)) {
+    if (
+      shouldIgnoreDirectory(
+        directory,
+        context.options.ignoredDirectories ?? defaultOptions.ignoredDirectories,
+      )
+    ) {
       continue;
     }
 
     for (const entry of await context.fs.readDirectory(directory)) {
       if (entry.type === "directory") {
         pending.push(entry.path);
-      } else if (entry.type === "file" && isTestFile(entry.path, options)) {
+      } else if (entry.type === "file") {
         files.push(entry.path);
       }
     }
@@ -140,7 +145,6 @@ function findCalls(content: string, path: string): Location[] {
     content,
     ts.ScriptTarget.Latest,
     true,
-    path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const locations: Location[] = [];
   const names = new Set(["createFixtureFromDirectory"]);

@@ -13,7 +13,7 @@ File limits must skip missing and deleted files, honor resolved ignore settings,
 <!-- akb-spec:v1:files-text-measurement -->
 ## Text limit measurements
 
-The two text limits must skip a file if its first 8,000 bytes contain NUL. The line-length rule must count Unicode code points after UTF-8 decoding, split LF and CRLF lines, and report each overlong line at the first position beyond the limit. The byte rule must still measure binary files.
+The two text limits must skip a file if its first 8,000 bytes contain NUL. The line-length rule counts Unicode code points and splits LF and CRLF lines. It reports at the first position beyond the limit, except for qualifying Markdown tables and URLs or unchanged overlong line occurrences in an explicitly pinned baseline. The byte rule must still measure binary files.
 <!-- /akb-spec:v1:files-text-measurement -->
 
 <!-- akb-spec:v1:docs-reference-targets -->
@@ -43,7 +43,7 @@ The file reference cache must store parsed occurrences, not target existence. Fo
 <!-- akb-spec:v1:directory-document-sections -->
 ## Directory document sections
 
-`parseDirectoryMd` must require an initial level-one title and `Overview`, `Purpose`, `Rationale`, `Responsibilities`, and `Files` headings at their defined levels and positions. Optional `Integration Review` and `Implementation` share the slot before `Files`; `Details` may follow `Files`. Unknown, duplicate, or out-of-order headings are issues. Except for `Overview` and `Files`, a present section needs non-HTML content.
+`parseDirectoryMd` must require an initial level-one title, a useful `Overview`, and `Files` at defined levels and positions. Only detailed mode also requires `Purpose`, `Rationale`, and `Responsibilities`. Optional `Integration Review` and `Implementation` share a slot before `Files`; `Details` may follow `Files`. Unknown, duplicate, or out-of-order headings are issues. A present section needs non-HTML content, except `Files` or an `Overview` with populated common subsections.
 <!-- /akb-spec:v1:directory-document-sections -->
 
 <!-- akb-spec:v1:directory-document-render -->

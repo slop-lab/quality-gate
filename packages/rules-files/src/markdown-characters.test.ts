@@ -34,8 +34,20 @@ test("printable ASCII and normal Markdown whitespace are allowed everywhere", as
   assert.deepEqual(result.diagnostics, []);
 });
 
+test("typography is allowed without admitting invisible, full-width or mixed-script text", async (t) => {
+  const visible =
+    "\u2014\u2013\u2026\u00B7\u2192\u2194\u2019\u201C\u201D\u00D7\u00B1\u00A7\u2264\u2500\u2502\u2514\u251C\u25BC";
+  const result = await check(t, `${visible}\u202E\u200B\uFF21\u0430`);
+  assert.deepEqual(
+    result.diagnostics.map((item) => item.metadata?.codePoint),
+    ["U+202E", "U+200B", "U+FF21", "U+0430"],
+  );
+});
+
 test("Unicode punctuation, invisible spaces, controls, and astral characters have exact locations", async (t) => {
-  const result = await check(t, "“a”\r\nx\u00a0y\u200bz 😀“\n\u0000");
+  const result = await check(t, "“a”\r\nx\u00a0y\u200bz 😀“\n\u0000", {
+    allowTypography: false,
+  });
   assert.deepEqual(
     result.diagnostics.map((item) => [
       item.metadata?.codePoint,
@@ -62,6 +74,7 @@ test("language tags permit writing systems without permitting smart punctuation 
     {
       allowedLanguages: ["ko-KR", "ja", "fr"],
       allowedCharacters: ["→"],
+      allowTypography: false,
     },
   );
   assert.deepEqual(
@@ -77,6 +90,7 @@ test("explicit scripts and characters extend the allowed set", async (t) => {
     allowedLanguages: ["ru"],
     allowedScripts: ["Greek"],
     allowedCharacters: ["→", "😀"],
+    allowTypography: false,
   });
   assert.deepEqual(
     result.diagnostics.map((item) => item.metadata?.codePoint),
@@ -88,6 +102,7 @@ test("word suppression removes all violations in one word and preserves other wo
   const result = await check(
     t,
     "“first” “second” <!-- qg-suppress markdown/allowed-characters: quoted: source --> “third”",
+    { allowTypography: false },
   );
   assert.deepEqual(
     result.diagnostics.map((item) => item.metadata?.codePoint),
@@ -111,6 +126,7 @@ test("line, next-line, and paired block suppressions preserve violations outside
       "<!-- qg-suppress-end -->",
       "“outside”",
     ].join("\n"),
+    { allowTypography: false },
   );
   assert.deepEqual(
     result.diagnostics.map((item) => item.line),
@@ -156,7 +172,7 @@ test("project overrides, exclusions, extensions, and deleted paths are respected
     rules: {
       "markdown/allowed-characters": [
         "error",
-        { ignoredPaths: ["docs/generated.md"] },
+        { ignoredPaths: ["docs/generated.md"], allowTypography: false },
       ],
     },
     overrides: [
@@ -205,7 +221,10 @@ test("project overrides, exclusions, extensions, and deleted paths are respected
     rules: [allowedMarkdownCharactersRule],
     config: {
       rules: {
-        "markdown/allowed-characters": ["error", { extensions: [".txt"] }],
+        "markdown/allowed-characters": [
+          "error",
+          { extensions: [".txt"], allowTypography: false },
+        ],
       },
     },
   });

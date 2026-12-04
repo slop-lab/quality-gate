@@ -8,10 +8,10 @@ does not match the delimiter row's column widths and alignment markers.
 Compact cells such as `| value |` and column-aligned padding both pass.
 Missing padding is allowed.
 
-`markdown/no-redundant-table-row-numbers` reports a numeric first column when
-its header (`#`, `No.`, `Number`, `Order`, or `Row`) identifies it as a row
-number. Table order is already visible, so omit that column. Numeric data under
-other headers and in other columns remains valid.
+`markdown/no-redundant-table-row-numbers` reports a first column whose header
+(`#`, `No.`, `Number`, `Order`, or `Row`) identifies it as a row number and whose
+values form an exact sequence from 1 across at least two rows. Nonconsecutive
+numeric IDs, priorities or ranks remain valid.
 
 Both rules recognize tables through their Markdown delimiter rows, ignore
 fenced and indented code, and handle escaped pipes and inline-code pipes. They

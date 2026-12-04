@@ -1,6 +1,6 @@
 {
   "name": "@slop-lab/qg-rules-recommended",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Default recommended rule set for QG",
   "type": "module",
   "files": [
@@ -25,16 +25,16 @@
     "directory": "packages/rules-recommended"
   },
   "dependencies": {
-    "@slop-lab/qg-core": "0.1.1",
-    "@slop-lab/qg-rules-git": "0.1.1",
-    "@slop-lab/qg-rules-files": "0.1.1"
+    "@slop-lab/qg-core": "0.1.2",
+    "@slop-lab/qg-rules-git": "0.1.2",
+    "@slop-lab/qg-rules-files": "0.1.2"
   },
   "devDependencies": {
-    "@slop-lab/qg-rule-testing": "0.1.0",
-    "@slop-lab/qg-rules-biome": "0.1.0",
-    "@slop-lab/qg-rules-prettier": "0.1.0",
-    "@slop-lab/qg-rules-eslint": "0.1.0",
-    "@slop-lab/qg-rules-js": "0.1.0"
+    "@slop-lab/qg-rule-testing": "0.1.2",
+    "@slop-lab/qg-rules-biome": "0.1.2",
+    "@slop-lab/qg-rules-prettier": "0.1.2",
+    "@slop-lab/qg-rules-eslint": "0.1.2",
+    "@slop-lab/qg-rules-js": "0.1.2"
   },
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",

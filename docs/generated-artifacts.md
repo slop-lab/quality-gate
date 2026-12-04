@@ -32,6 +32,43 @@ byte and character limits.
 This repository uses these built-in defaults through the recommended rule set;
 `just ci` runs them through the repository's full QG check.
 
+## Markdown line length
+
+`files/max-line-length` accepts wide GitHub Flavored Markdown tables without
+requiring unnatural wrapping. An HTTP(S) URL in Markdown counts as one
+character for the exception; the rest of the line must still fit the limit.
+Other files, surrounding prose, and table-like code examples still use the
+line limit. Set `markdownExceptions: false` for strict physical line length.
+
+## Reducing legacy violations
+
+Use `baselineCommit` with `files/max-lines`, `files/max-line-length`, and
+`js/require-ts-check` to adopt the rules without enumerating legacy files.
+Pin the full lowercase Git commit ID of the reviewed starting point. The JS
+rule requires `@slop-lab/qg-rules-js` and an appropriate preset.
+
+```yaml
+presets: [js]
+rules:
+  files/max-lines: [error, { baselineCommit: &start "<full-commit-id>" }]
+  files/max-line-length: [error, { baselineCommit: *start }]
+  js/require-ts-check: [error, { baselineCommit: *start }]
+```
+
+The line-count rule permits no growth beyond the count in the pinned file while
+it is over a threshold. The line-length rule carries forward only identical
+overlong lines and only as many occurrences as the baseline already contains.
+The JS rule allows an existing unchecked file to stay unchecked, but does not
+exempt new paths or a file that had the directive in the baseline. Renames and
+copies to new paths do not inherit exemptions. Ordinary overrides, generated
+exclusions, and index contents for staged checks still apply. Set
+`baselineCommit: false` to opt a path out of an inherited baseline.
+
+Keep the pinned objects available in CI; a missing baseline fails the comparison
+rather than silently waiving it. The pin represents a fixed ceiling, not a
+history of improvements. Move it forward after reviewing a clean full scan
+against the old pin to lock in reductions, and remove it when no longer needed.
+
 ## Shared artifact classification
 
 Generated artifact patterns are registered once per scan and shared across
@@ -41,18 +78,24 @@ participating content rules. Built-in definitions cover:
   `bun.lock`, `bun.lockb`, and `Cargo.lock`, at the root or in nested directories;
 - `*.tsbuildinfo`;
 - `*.min.js` and `*.min.css`;
-- `*.map` source maps.
+- `*.map` source maps;
+- `.playwright-mcp/`, `playwright-report/`, and `test-results/` trees.
 
 With a `type: cargo` check configured, QG queries Cargo for its target and
 intermediate build directories. This follows the check's working directory,
 Cargo config, environment, and `--target-dir` argument. Only output directories
 inside the project need an artifact classification.
 
+For conventional `dist/` and `target/` output trees at any depth, opt in to
+`presets: [build]`. These names can also identify authored directories, so
+QG does not classify them globally unless requested.
+
 Add project-specific patterns in the **root** `.qg.yaml`:
 
 ```yaml
 artifacts:
   generated:
+    presets: [build]
     include: ["api/generated/**", "**/*.generated.ts"]
     exclude: ["api/generated/handwritten.ts"]
 ```
@@ -60,8 +103,8 @@ artifacts:
 Patterns use `/` and are relative to the QG root. `include` adds to built-in
 and extension registrations. `exclude` wins over all registrations and marks
 matching files as source files for normal checking. Set `defaults: false`
-to disable only the built-in registrations; project and extension patterns
-still apply. Nested QG files cannot declare `artifacts`.
+to disable only the built-in registrations; selected presets, project patterns,
+and extension patterns still apply. Nested QG files cannot declare `artifacts`.
 
 The repository marks package tarballs (`**/*.tgz`) as generated and relies on
 the shared defaults for lockfiles and TypeScript build state. Its file-limit
@@ -70,6 +113,7 @@ configuration no longer repeats those exclusions for each rule.
 The following built-in content checks skip generated files:
 
 - byte, line-length, and line-count limits;
+- filename and path allowlists;
 - document-reference, Markdown-character, table-style, and suppression-reason checks;
 - the JavaScript `@ts-check` requirement;
 - test fixture-copy checks;

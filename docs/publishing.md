@@ -2,11 +2,10 @@
 
 <!-- cspell:words mktemp userconfig globalconfig -->
 
-This runbook publishes changed public packages and their dependents from one
-reviewed Git commit. Packages are versioned independently; internal dependencies
-use exact npm versions so npm can publish them directly. The repository root
-(`@this-project/qg-repo`) is private. pnpm is used to reproduce the development
-installation from the checked-in lockfile.
+This runbook publishes all public packages in dependency order from one
+reviewed Git commit. Packages share one release version and use exact internal
+pins. The repository root (`@this-project/qg-repo`) is private. pnpm reproduces
+the development installation from the checked-in lockfile.
 
 For internal candidates, use the procedure below. The rest of this runbook is
 for public releases only.
@@ -70,9 +69,9 @@ Archive file modes are fixed: executables are `0755`, other files are `0644`.
 `plan.json` lists all 19 archives and exact pins in runtime dependency order.
 The six packages in the `setup-c` CLI closure are `@slop-lab/qg`,
 `@slop-lab/qg-core`, `@slop-lab/qg-check-runner`, `@slop-lab/qg-rules-files`,
-`@slop-lab/qg-rules-git`, and `@slop-lab/qg-rules-recommended`. Each uses base
-`0.1.1` for this candidate. The plan also lists the remaining check adapters,
-rule packages, test utility, and stdin adapter with their own base versions.
+`@slop-lab/qg-rules-git`, and `@slop-lab/qg-rules-recommended`. All 19 packages
+use the same base version for the current release; the prerelease plan adds
+the source SHA suffix.
 
 Compare each archive with `pack.json` and its dry-run file list. Check the
 actual packed manifest for `name`, `version`, `gitHead`, and exact sibling
@@ -314,19 +313,19 @@ or totals. Successful package previews also print `PASS`. Their detailed output
 is shown on failure. To inspect the complete file lists explicitly, run:
 
 ```sh
-mise exec -- npm pack --workspaces --dry-run --include-workspace-root=false
+mise exec -- npm pack --workspaces --dry-run --offline --ignore-scripts --include-workspace-root=false
 ```
 
-The package previews run each `prepack` script (`npm run build`) but do not
-create a release or publish to a registry. Check that each preview contains
-`package.json`, `README.md`, `LICENSE`, and the `dist/index.mjs` / type entry
-points, and excludes test files and node_modules. A dry run does not establish
-account permissions or reserve a package version. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
+The previews inspect already-built outputs without rerunning `prepack` or
+publishing. Check each archive's manifest, README, license, distribution and
+type entrypoints; reject test outputs, private workspace references and
+secrets (including in source maps). A preview does not establish account
+permissions or reserve a version.
 
 Before publishing, install the packed CLI and its unpublished runtime
 dependencies in a temporary npm project outside this checkout. Pack QG, core,
 the check runner, and the Git, file, and recommended rule packages. Verify
-`npm ls @slop-lab/qg-check-runner` reports `0.1.1` under QG and run
+`npm ls @slop-lab/qg-check-runner` reports the release version under QG and run
 `npx --no-install qg --help` there. Repeat the installation check below after
 the registry release.
 
@@ -347,20 +346,12 @@ credentials in the publishing machine's user configuration. See
 [scoped public packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/).
 
 Before starting the release, check whether the target versions already exist.
-Check all eleven packages in this release.
+Generate the exact names and versions for all 19 packages without contacting
+the registry, then query each with `npm view <name@version> version` against
+the public npm registry.
 
 ```sh
-mise exec -- npm view @slop-lab/qg-core@0.1.1 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-rules-git@0.1.1 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-rules-files@0.1.1 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-rules-recommended@0.1.1 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-check-runner@0.1.1 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-check-node-test@0.1.0 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-check-unittest@0.1.0 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-check-jest@0.1.0 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-check-vitest@0.1.0 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg-check-cargo@0.1.0 version --registry=https://registry.npmjs.org/
-mise exec -- npm view @slop-lab/qg@0.1.1 version --registry=https://registry.npmjs.org/
+mise exec -- node scripts/publish-release.mjs --plan
 ```
 
 A registry 404 is expected for a version not yet published. Authentication,
@@ -374,19 +365,9 @@ a time to the public npm registry and stops at the first failed publish. After
 each successful publish it proceeds to the next workspace, since registry
 reads may lag behind writes.
 
-| Package | Purpose |
-| --- | --- |
-| `@slop-lab/qg-core@0.1.1` | Exports versioned plugin fingerprints and extensible recheck triggers |
-| `@slop-lab/qg-rules-git@0.1.1` | Rejects ignored files that remain tracked |
-| `@slop-lab/qg-rules-files@0.1.1` | Contains file-reference plugins and Markdown table fixes |
-| `@slop-lab/qg-rules-recommended@0.1.1` | Enables the new Git, Markdown, and source-reference rules |
-| `@slop-lab/qg-check-runner@0.1.1` | Exports `collectCheckArtifacts` for the CLI |
-| `@slop-lab/qg-check-node-test@0.1.0` | Node test adapter, command helper, and reporter |
-| `@slop-lab/qg-check-unittest@0.1.0` | Python test adapter |
-| `@slop-lab/qg-check-jest@0.1.0` | Jest test adapter |
-| `@slop-lab/qg-check-vitest@0.1.0` | Vitest test adapter |
-| `@slop-lab/qg-check-cargo@0.1.0` | Cargo test adapter and output discovery |
-| `@slop-lab/qg@0.1.1` | Pins the new check runner and recommended rules |
+The same `--plan` output gives the publish order from the runtime dependency
+graph. It includes the optional rule packages and check adapters as well as
+the CLI closure.
 
 ```sh
 mise exec -- node scripts/publish-release.mjs
@@ -402,7 +383,7 @@ After the full release propagates, verify the CLI's version, dist-tag, and
 runtime dependencies:
 
 ```sh
-mise exec -- npm view @slop-lab/qg@0.1.1 version dependencies engines license --json --registry=https://registry.npmjs.org/
+mise exec -- npm view @slop-lab/qg@0.1.2 version dependencies engines license --json --registry=https://registry.npmjs.org/
 mise exec -- npm view @slop-lab/qg dist-tags --json --registry=https://registry.npmjs.org/
 ```
 
@@ -418,7 +399,7 @@ npm init -y
 git init
 printf '# Smoke\n' > README.md
 printf '* text=auto eol=lf\n' > .gitattributes
-npm install --save-dev @slop-lab/qg@0.1.1 --registry=https://registry.npmjs.org/
+npm install --save-dev @slop-lab/qg@0.1.2 --registry=https://registry.npmjs.org/
 npm ls @slop-lab/qg-check-runner
 npx qg --help
 npx qg hooks install
@@ -435,7 +416,7 @@ installed as CLI runtime dependencies.
 Verify optional presets separately:
 
 ```sh
-npm install --save-dev @slop-lab/qg-rules-js@0.1.0 --registry=https://registry.npmjs.org/
+npm install --save-dev @slop-lab/qg-rules-js@0.1.2 --registry=https://registry.npmjs.org/
 printf 'presets: [js]\n' > .qg.yaml
 npx qg rules --format json
 printf 'export const value = 1;\n' > probe.js
@@ -448,7 +429,7 @@ optional JS preset is active. Add its required directive and check again:
 ```sh
 printf '// @ts-check\nexport const value = 1;\n' > probe.js
 npx qg check --full
-npm install --save-dev @slop-lab/qg-core@0.1.1 @slop-lab/qg-rule-testing@0.1.0 --registry=https://registry.npmjs.org/
+npm install --save-dev @slop-lab/qg-core@0.1.2 @slop-lab/qg-rule-testing@0.1.2 --registry=https://registry.npmjs.org/
 node --input-type=module -e 'import {createFixture, runRule, assertDiagnostic} from "@slop-lab/qg-rule-testing"; console.log(typeof createFixture, typeof runRule, typeof assertDiagnostic)'
 ```
 
@@ -480,7 +461,7 @@ operations; the validation commands above do not perform them.
 To verify the optional CSpell plugin in a fresh consumer project:
 
 ```sh
-npm install --save-dev @slop-lab/qg-rules-cspell@0.1.0 --registry=https://registry.npmjs.org/
+npm install --save-dev @slop-lab/qg-rules-cspell@0.1.2 --registry=https://registry.npmjs.org/
 ```
 
 Add `ruleModules: ["@slop-lab/qg-rules-cspell"]` to the root configuration and

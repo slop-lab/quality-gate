@@ -94,3 +94,24 @@ These are fixture and installation checks, not complete consumer gates. No
 consumer ref was updated; Plaitformer's adoption candidate remains unmerged.
 The historical private-registry HTTP 403 was not tested or resolved.
 Changing Wikai's stylesheet requires a separate consumer task.
+
+## Ticket 1107: rule defaults and release packaging
+
+Reviewed built-in rule families, optional adapters, the CLI and core against
+the recurring exceptions above. These changes target duplication at its source:
+
+| Area | Decision |
+| --- | --- |
+| Markdown and documentation | Accept common visible typography and wide tables/links, require only a useful overview and accurate inventory by default, and distinguish table positions from numeric data. Keep reference checks and suppression reasons: they protect navigation and explain explicit exceptions. |
+| Size and directives | Pin existing violations for the three affected rules instead of raising ceilings per file or listing unchecked scripts. Keep byte limits and distinguish the warning and error thresholds for line and directory counts. |
+| File layout and Git | Share artifact classifications with naming allowlists. Keep naming and companion policies opt-in, since patterns are project-specific. Keep tracked-ignore integrity separate from optional `.gitignore` placement style; the latter need not create extra ignore files. |
+| JavaScript and package integrity | Detect ordinary JS and TS test suffixes without extra settings. Keep pnpm checks tied to workspace markers; don't skip lockfile integrity just because a lockfile is generated. |
+| Tool rules and executable checks | Keep AKB, CSpell, formatter and linter adapters opt-in. Scoped tool settings and separate executable checks reflect actual project policy. Ordinary test runner defaults do not require a custom shell command per adapter. |
+| CLI and core | Reuse the existing snapshot, rule override and artifact machinery. Keep full, changed and staged semantics for the pinned comparison; do not hide inputs from Git or reference checks. |
+
+The release plan now derives ordering for all 19 public manifests from runtime
+dependencies. Manifests and internal pins use one release version; package
+previews inspect built outputs without triggering per-package builds. See the
+[publishing runbook](publishing.md) for registry availability, permissions,
+archive inspection and installation checks. Consumer fixtures are not evidence
+that any downstream checkout has upgraded.

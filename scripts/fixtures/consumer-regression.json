@@ -25,7 +25,7 @@
   },
   "knowledge-atlas": {
     "files": {
-      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nartifacts:\n  generated:\n    include: ['output/**']\nrules:\n  files/allowed-path: [error, {files: ['**/*.txt'], ignoredPaths: ['output/**'], allowedPatterns: ['sources/[a-z]+\\.txt']}]\n",
+      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nartifacts:\n  generated:\n    include: ['output/**']\nrules:\n  files/allowed-path: [error, {files: ['**/*.txt'], allowedPatterns: ['sources/[a-z]+\\.txt']}]\n",
       "README.md": "# Knowledge Atlas\n",
       "sources/entry.txt": "Source registry entry.\n",
       "sources/entry-2.txt": "Unexpected source name.\n",
@@ -112,7 +112,7 @@
   },
   "lrad-cc": {
     "files": {
-      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nrules:\n  files/required-companions:\n    severity: error\n    options:\n      directories: ['apps/**']\n      policies:\n        - when: {anyOf: ['*']}\n          files: [DIRECTORY.md]\n",
+      ".qg.yaml": "hooks: {preCommit: {installation: off}}\nrules:\n  docs/directory-md-policy: off\n  files/required-companions:\n    severity: error\n    options:\n      directories: ['apps/**']\n      policies:\n        - when: {anyOf: ['*']}\n          files: [DIRECTORY.md]\n",
       "README.md": "# Stream layout\n",
       "apps/stream/.qg.yaml": "rules:\n  files/required-companions: [error, {ignoredDirectories: ['.run']}]\n",
       "apps/stream/DIRECTORY.md": "# Stream files\n",

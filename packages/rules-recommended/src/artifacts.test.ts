@@ -63,7 +63,7 @@ test("project source exceptions and per-rule opt-in apply across JS and Markdown
     "api/handwritten.js": "const x=1;",
     "api/generated.js": "const x=1;",
     "api/doc.md":
-      "\u201c [example](missing/file) <!-- qg-suppress unrelated/rule -->",
+      "\u200b [example](missing/file) <!-- qg-suppress unrelated/rule -->",
   });
   t.after(() => fixture.cleanup());
   const ids = [

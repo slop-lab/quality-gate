@@ -145,9 +145,16 @@ export const noRedundantTableRowNumbersRule: Rule<DocumentFileOptions> = {
           table.header[0]?.value.trim() ?? "",
         );
         const numberedCells = table.body.map((row) => row[0]);
-        if (!numberedHeader) continue;
+        if (
+          !numberedHeader ||
+          numberedCells.length < 2 ||
+          !numberedCells.every(
+            (cell, index) => cell?.value.trim() === String(index + 1),
+          )
+        )
+          continue;
         for (const cell of numberedCells) {
-          if (!cell || !/^\d+$/.test(cell.value.trim())) continue;
+          if (!cell) continue;
           const value = cell.value.trim();
           const offset = cell.value.indexOf(value);
           diagnostics.push({
