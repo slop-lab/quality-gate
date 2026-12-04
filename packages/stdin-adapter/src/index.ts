@@ -6,9 +6,11 @@ import { extname, resolve } from "node:path";
 import {
   cacheKey,
   type Diagnostic,
+  type FileDiscovery,
   type FileSystemProvider,
   type GeneratedArtifactRuleOptions,
   matchesAnyGlob,
+  NearbyFileDiscovery,
   NodeFileSystemProvider,
   type ProcessResult,
   type Rule,
@@ -51,6 +53,21 @@ export interface StdinRuleDefinition<
   validateOptions(options: TOptions): void;
   /** Build read-only stdin arguments, including any configured extra flags. */
   args(path: string, options: TOptions): string[];
+  /** Select a working directory for tools with nested project configuration. */
+  workingDirectory?(
+    options: TOptions,
+    project: { root: string; relativePath: string; worktree: FileDiscovery },
+  ): Promise<string>;
+  /** Optional equivalent protocol for multiple real working-tree files. */
+  batch?: {
+    supports(options: TOptions): boolean;
+    args(paths: string[]): string[];
+    results(
+      paths: string[],
+      cwd: string,
+      result: ProcessResult,
+    ): ProcessResult[] | undefined;
+  };
   /** Throw for execution/protocol errors so invalid results never enter the cache. */
   diagnostics(
     path: string,
@@ -89,6 +106,17 @@ export function createStdinRule<
       const diagnostics: Diagnostic[] = [];
       const invocations = new Map<string, Promise<Invocation>>();
       let fingerprint: Promise<string> | undefined;
+      let worktree: NearbyFileDiscovery | undefined;
+      const pending = new Map<string, PreparedCheck[]>();
+      interface PreparedCheck {
+        path: string;
+        options: TOptions;
+        executable: Invocation;
+        cwd: string;
+        args: string[];
+        input: string;
+        key?: string;
+      }
       async function checkFile(
         path: string,
         options: TOptions,
@@ -100,10 +128,21 @@ export function createStdinRule<
         )
           throw new Error(`${id}: timeoutMs must be positive.`);
         definition.validateOptions(options);
-        const signature = JSON.stringify(options);
+        let cwd = context.root;
+        if (definition.workingDirectory) {
+          worktree ??= new NearbyFileDiscovery(
+            new NodeFileSystemProvider(context.root),
+          );
+          cwd = await definition.workingDirectory(options, {
+            root: context.root,
+            relativePath: path,
+            worktree,
+          });
+        }
+        const signature = JSON.stringify([cwd, options]);
         let invocation = invocations.get(signature);
         if (!invocation) {
-          invocation = resolveInvocation(context, definition, options);
+          invocation = resolveInvocation(context, definition, options, cwd);
           invocations.set(signature, invocation);
         }
         const executable = await invocation;
@@ -128,6 +167,7 @@ export function createStdinRule<
               1,
               id,
               executable,
+              cwd,
               args,
               options,
               process.version,
@@ -143,21 +183,67 @@ export function createStdinRule<
               path,
             )
           : undefined;
+        if (cached && cached.key === key)
+          return definition.diagnostics(path, options, input, cached.result);
+        const prepared = { path, options, cwd, executable, args, input, key };
+        if (
+          definition.batch?.supports(options) &&
+          context.mode === "full" &&
+          !context.staged &&
+          context.fs instanceof NodeFileSystemProvider &&
+          !options.command &&
+          !options.commandArgs?.length &&
+          !/[\r\n]/.test(path)
+        ) {
+          const group = pending.get(signature) ?? [];
+          group.push(prepared);
+          pending.set(signature, group);
+          return [];
+        }
+        return checkPrepared(prepared);
+      }
+
+      async function checkPrepared(
+        check: PreparedCheck,
+        batched?: ProcessResult,
+      ) {
+        const { path, options, cwd, executable, args, input, key } = check;
         const result =
-          cached && cached.key === key
-            ? cached.result
-            : await context.process.exec({
-                command: executable.command,
-                args,
-                cwd: context.root,
-                env: options.env,
-                timeoutMs: options.timeoutMs,
-                input,
-              });
+          batched ??
+          (await context.process.exec({
+            command: executable.command,
+            args,
+            cwd,
+            env: options.env,
+            timeoutMs: options.timeoutMs,
+            input,
+          }));
         const found = definition.diagnostics(path, options, input, result);
-        if (key && cached?.key !== key)
-          await context.cache.set(path, { key, result });
+        if (key) await context.cache.set(path, { key, result });
         return found;
+      }
+
+      async function checkBatch(
+        group: PreparedCheck[],
+        protocol: NonNullable<typeof definition.batch>,
+      ) {
+        const [first] = group;
+        if (!first) return;
+        let results: ProcessResult[] | undefined;
+        if (group.length > 1) {
+          const paths = group.map(({ path }) => resolve(context.root, path));
+          const result = await context.process.exec({
+            command: first.executable.command,
+            args: [...first.executable.args, ...protocol.args(paths)],
+            cwd: first.cwd,
+            env: first.options.env,
+            timeoutMs: first.options.timeoutMs,
+          });
+          results = protocol.results(paths, first.cwd, result);
+        }
+        for (const [index, check] of group.entries()) {
+          diagnostics.push(...(await checkPrepared(check, results?.[index])));
+        }
       }
 
       const limit =
@@ -196,6 +282,32 @@ export function createStdinRule<
         }
       }
       if (batch.length) await flush();
+      if (definition.batch) {
+        // Bound argv across platforms, accounting for quoting and the absolute root.
+        for (const group of pending.values()) {
+          let chunk: PreparedCheck[] = [];
+          let bytes = 0;
+          for (const check of group) {
+            const size =
+              2 * Buffer.byteLength(resolve(context.root, check.path)) + 4;
+            if (bytes + size > 24_000 && chunk.length) {
+              await checkBatch(chunk, definition.batch);
+              chunk = [];
+              bytes = 0;
+            }
+            chunk.push(check);
+            bytes += size;
+          }
+          await checkBatch(chunk, definition.batch);
+        }
+        diagnostics.sort((left, right) =>
+          (left.path ?? "") < (right.path ?? "")
+            ? -1
+            : (left.path ?? "") > (right.path ?? "")
+              ? 1
+              : 0,
+        );
+      }
       return diagnostics;
     },
   };
@@ -211,6 +323,7 @@ async function resolveInvocation<TOptions extends StdinRuleOptions>(
   context: RuleContext<TOptions>,
   definition: StdinRuleDefinition<TOptions>,
   options: TOptions,
+  cwd: string,
 ): Promise<Invocation> {
   let command = options.command;
   let args = options.commandArgs ?? [];
@@ -218,9 +331,9 @@ async function resolveInvocation<TOptions extends StdinRuleOptions>(
     const packageName = definition.packageName;
     let manifestPath: string | undefined;
     try {
-      manifestPath = createRequire(
-        resolve(context.root, "package.json"),
-      ).resolve(`${packageName}/package.json`);
+      manifestPath = createRequire(resolve(cwd, "package.json")).resolve(
+        `${packageName}/package.json`,
+      );
     } catch (error) {
       if (
         !(
@@ -255,7 +368,7 @@ async function resolveInvocation<TOptions extends StdinRuleOptions>(
     const result = await context.process.exec({
       command,
       args: [...args, "--version"],
-      cwd: context.root,
+      cwd,
       env: options.env,
       timeoutMs: options.timeoutMs,
     });

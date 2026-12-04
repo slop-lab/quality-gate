@@ -45,8 +45,10 @@ Windows). It fails with an actionable error if an enabled tool cannot run.
 Missing tools do not cause an enabled check to pass silently.
 
 Full scans submit matching project files; changed scans submit only existing
-changed paths, once each, excluding deletions. All adapters send the selected
-filesystem snapshot through stdin with the original absolute filename.
+changed paths, once each, excluding deletions. Adapters normally send the
+selected filesystem snapshot through stdin with the original absolute filename.
+Default full working-tree Prettier scans instead batch explicit paths with
+`--list-different`. Staged scans and custom tool commands or flags keep stdin.
 Partially staged files are checked using index contents. Tool configurations,
 plugins, imported modules, and type information are read from the working tree
 by the external tool. These checks do not construct a whole-project index
@@ -54,13 +56,15 @@ snapshot, and a configuration-only change needs `qg check --full` to recheck
 unchanged source files.
 
 Checks are read-only. QG rejects write/fix/cache and protocol-changing flags in
-`args`. Prettier uses `--check`; ESLint uses its JSON formatter; Biome uses its
+`args`. Prettier uses `--check` for stdin; ESLint uses its JSON formatter; Biome uses its
 stdin interface. ESLint diagnostics preserve locations and native rule IDs in
 metadata. A QG severity of `error` retains native ESLint warnings, while
 `warning` or `info` caps their severity. The CLI fails only on QG errors.
 
 Biome's adapter defaults to `format`, returning formatted stdout for comparison
-with the input. Biome 2.5.15's stdin `check`/`lint` protocol does not provide
+with the input. By default it selects the nearest `biome.json` or `biome.jsonc`
+for each file, including nested projects. An explicit `--config-path` takes
+precedence. Biome 2.5.15's stdin `check`/`lint` protocol does not provide
 reliable pass/fail diagnostics; QG rejects these modes with instructions to run
 full Biome checks through top-level `checks` instead. See
 [hook commands](cli.md#run-hook-pre-commit-and-hooks-install).
@@ -107,7 +111,7 @@ CHROMIUM_EXECUTABLE=/usr/bin/chromium node --test scripts/wikai-css.test.mjs
 
 | Option | Meaning |
 | --- | --- |
-| `files` | Include globs; defaults to common file types supported by that adapter. |
+| `files` | Include globs; defaults to common file types supported by that adapter. For example, `**/*.{js,ts,yml}` selects three extensions. |
 | `ignoredPaths` | Exclude globs; defaults to an empty list. |
 | `includeGenerated` | Check shared generated artifacts too; defaults to `false`. |
 | `ignoredDirectories` | Directory names to skip; defaults to `.git`, `.local`, `.qg`, `node_modules`, and `dist`. |
@@ -133,7 +137,7 @@ rules:
       args: ["--config", "config/eslint.config.mjs"]
 ```
 
-Default Biome extensions: JS/JSX/MJS/CJS, TS/TSX, JSON/JSONC, CSS.
+Default Biome extensions: JS/JSX/MJS/CJS, TS/TSX/MTS/CTS, JSON/JSONC, CSS.
 Prettier also includes SCSS, HTML, Vue, YAML/YML, Markdown/MDX. ESLint includes
 JS/JSX/MJS/CJS and TS/TSX. Extend `files` for additional languages/plugins.
 

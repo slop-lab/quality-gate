@@ -61,13 +61,13 @@ Opt-in stdin tool rules must not discover or execute a tool while disabled. For 
 <!-- akb-spec:v1:tools-prettier -->
 ## Prettier format check
 
-The Prettier rule must check formatting through its read-only stdin protocol. It may reuse cached results but must invalidate them when source, relevant config, dependencies, tool version, or options change, and must not cache tool execution failures.
+The Prettier rule must use read-only checks: batch explicit paths in default full worktree scans and send snapshot text through stdin otherwise. It may reuse cached results but must invalidate them when source, relevant config, dependencies, tool version, or options change, and must not cache execution failures.
 <!-- /akb-spec:v1:tools-prettier -->
 
 <!-- akb-spec:v1:tools-biome -->
 ## Biome format check
 
-The Biome rule must default to formatting snapshot text and comparing it with formatter output. It must reject unsupported stdin lint or check modes and treat a tool connection failure as an execution error, not a formatting pass or a cacheable result.
+The Biome rule must format snapshot text and compare it with formatter output, using the nearest Biome config unless a config path was explicitly set. It must reject unsupported stdin lint or check modes and treat a tool connection failure as an execution error, not a formatting pass or a cacheable result.
 <!-- /akb-spec:v1:tools-biome -->
 
 <!-- akb-spec:v1:tools-eslint -->

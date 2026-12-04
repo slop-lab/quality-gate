@@ -55,25 +55,25 @@ The optional `package/allowed-name` rule must check package names in selected ro
 <!-- akb-spec:v1:js-type-check-directive -->
 ## JS type checking directive
 
-`js/require-ts-check` must inspect `.js`, `.jsx`, `.mjs`, and `.cjs` by default. It must use the last recognized leading line directive before code: `@ts-nocheck` cancels `@ts-check`. A shebang, blank lines, and license comments may precede a directive; a string, block comment, or comment after code cannot supply it. A staged scan must use indexed contents.
+`js/require-ts-check` must inspect `.js`, `.jsx`, `.mjs`, and `.cjs` by default. A file selected by a valid config with effective `checkJs` does not need a directive. The last leading line directive takes precedence: `@ts-nocheck` fails even with project coverage. A shebang, blank lines, and license comments may precede a directive; a string, block comment, or comment after code cannot supply it. A staged scan must use indexed contents and configs.
 <!-- /akb-spec:v1:js-type-check-directive -->
 
 <!-- akb-spec:v1:js-test-fixture-copy -->
 ## Broad test fixture copies
 
-`test/no-directory-fixture-copy` must report calls to `createFixtureFromDirectory` in selected tests, including named aliases imported from the fixture package and namespace calls. It must ignore comments, plain strings, and focused inline fixtures. Calls inside a template expression remain code and must be checked.
+`test/no-directory-fixture-copy` must report calls to `createFixtureFromDirectory` in selected tests, including named aliases and namespace calls. It also reports recognized Node `fs` and `fs/promises` `cp` and `cpSync` calls with literal recursive options. It ignores comments, plain strings, and focused inline fixtures. Calls inside a template expression remain code and must be checked.
 <!-- /akb-spec:v1:js-test-fixture-copy -->
 
 <!-- akb-spec:v1:js-competing-lockfile -->
 ## Competing package manager lockfile
 
-`package-manager/no-npm-lock-with-pnpm` must report a root npm lockfile when a pnpm workspace is present. Changed mode must run this check for relevant workspace or lockfile changes, not unrelated edits.
+`package-manager/no-npm-lock-with-pnpm` must report a `package-lock.json` alongside a `pnpm-workspace.yaml` at any workspace root. Changed mode must run this check for relevant workspace or lockfile changes, not unrelated edits.
 <!-- /akb-spec:v1:js-competing-lockfile -->
 
 <!-- akb-spec:v1:js-pnpm-lockfile -->
 ## pnpm lockfile integrity
 
-`pnpm/lockfile-is-current` must compare exact text against the lockfile emitted in a temporary copy of selected workspace inputs using `pnpm install --lockfile-only --ignore-scripts`. In changed mode, an old or new path for the root lockfile, workspace file, or any `package.json` must trigger validation. The original working-tree lockfile must not be rewritten.
+`pnpm/lockfile-is-current` must compare exact text against the lockfile emitted by `pnpm install --lockfile-only --ignore-scripts` from each selected workspace directory inside a temporary repository snapshot. In changed mode, a lockfile, workspace manifest, package manifest in the nearest workspace, or configured patch change must trigger validation. The original working-tree lockfile must not be rewritten.
 <!-- /akb-spec:v1:js-pnpm-lockfile -->
 
 <!-- akb-spec:v1:repo-public-package -->

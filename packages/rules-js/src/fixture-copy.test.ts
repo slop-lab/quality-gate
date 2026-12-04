@@ -143,3 +143,36 @@ test("conventional JS test suffixes work without configuration and path override
     ],
   );
 });
+
+test("finds statically recursive Node fs copies in JS and TS test files", async (t) => {
+  const fixture = await createFixture({
+    "example.test.mts": [
+      'import * as fs from "node:fs";',
+      'import { cp as copy } from "node:fs/promises";',
+      'import other from "other-fs";',
+      "fs.cpSync(src, dest, { recursive: true });",
+      "await copy(src, dest, { recursive: true });",
+      "await fs.promises.cp(src, dest, { recursive: true });",
+      "fs.cpSync(src, dest, { recursive: false });",
+      "fs.cpSync(src, dest, { recursive: true, ...options });",
+      "other.cpSync(src, dest, { recursive: true });",
+    ].join("\n"),
+    "example.spec.cjs":
+      'const { cpSync: copy } = require("fs");\ncopy(src, dest, { recursive: true });',
+    "helper.js": 'require("node:fs").cpSync(src, dest, { recursive: true });',
+  });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await runRule({
+    fixture,
+    rule: noDirectoryFixtureCopyRule,
+  });
+  assert.deepEqual(
+    diagnostics.map(({ path, line }) => [path, line]),
+    [
+      ["example.spec.cjs", 2],
+      ["example.test.mts", 4],
+      ["example.test.mts", 5],
+      ["example.test.mts", 6],
+    ],
+  );
+});

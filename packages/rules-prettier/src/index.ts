@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { Diagnostic, ProcessResult } from "@slop-lab/qg-core";
 import {
   createStdinRule,
@@ -32,6 +33,34 @@ export const prettierRule = createStdinRule<PrettierOptions>({
     "**/*.mdx",
   ],
   parallelFullScan: () => true,
+  batch: {
+    // Custom flags keep the original stdin protocol; some change CLI output.
+    supports: (options) => !options.args?.length,
+    args: (paths) => ["--list-different", "--", ...paths],
+    results(paths, cwd, result) {
+      if (![0, 1].includes(result.exitCode))
+        throw new Error(
+          `external/prettier batch failed (exit ${result.exitCode}): ${result.stderr || result.stdout}`,
+        );
+      const output = result.stdout.split(/\r?\n/).filter(Boolean);
+      const differences = new Map(
+        output.map((path) => [resolve(cwd, path), path]),
+      );
+      const expected = new Set(paths);
+      // A plugin may print other output; do not misattribute a diagnostic.
+      if (
+        output.length !== differences.size ||
+        (result.exitCode === 1) !== output.length > 0 ||
+        [...differences.keys()].some((path) => !expected.has(path))
+      )
+        return undefined;
+      return paths.map((path) => ({
+        exitCode: differences.has(path) ? 1 : 0,
+        stdout: differences.get(path) ?? "",
+        stderr: result.stderr,
+      }));
+    },
+  },
   validateOptions(options) {
     validateStdinArgs("external/prettier", options.args ?? []);
   },

@@ -45,6 +45,37 @@ const value = 1; // [inline comments are ignored](missing.ts)
   });
 });
 
+test("finds local links in hash comments without reading a shebang, code, or slash comments in those languages", async (t) => {
+  const fixture = await createFixture({
+    "schema.json": "{}\n",
+    "scripts/task.sh":
+      '#!/bin/sh [not a link](missing.md)\r\n  # [valid](../schema.json)\r\n  # [broken](./missing.md)\r\nprintf "# [string](missing.md)"\r\n',
+    "scripts/task.py":
+      "# [broken](./missing.md)\n// [not a comment](./other.md)\n",
+    "config.yml":
+      "# [broken](./missing.md)\nkey: true # [trailing](./other.md)\n",
+    "code.ts": "# [not a comment](./missing.md)\n",
+  });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await runRule({
+    fixture,
+    rule: validSourceReferenceRule,
+  });
+  assert.deepEqual(
+    diagnostics.map(({ path, line, column, endColumn }) => [
+      path,
+      line,
+      column,
+      endColumn,
+    ]),
+    [
+      ["config.yml", 1, 12, 24],
+      ["scripts/task.py", 1, 12, 24],
+      ["scripts/task.sh", 3, 14, 26],
+    ],
+  );
+});
+
 test("a target deletion rechecks untouched source files", async (t) => {
   const fixture = await createFixture({
     "src/index.ts": "// [schema](../schema.json)\n",

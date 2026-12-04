@@ -37,13 +37,13 @@ The package-name rule must test a nonempty string against complete regular expre
 <!-- akb-spec:v1:js-fixture-default-suffixes -->
 ## Fixture policy suffixes
 
-The fixture-copy policy must select only `.test.ts`, `.test.tsx`, `.spec.ts`, and `.spec.tsx` by default, with a replacement list allowed through `testFileSuffixes`. Changed mode must deduplicate affected paths before checking existence. Report a matched call at the callee name's one-based source position, not at its enclosing statement.
+The fixture-copy policy must select conventional `.test` and `.spec` files with JavaScript and TypeScript suffixes by default, with a replacement list allowed through `testFileSuffixes`. Changed mode must deduplicate affected paths before checking existence. Report a matched call at the callee name's one-based source position, not at its enclosing statement.
 <!-- /akb-spec:v1:js-fixture-default-suffixes -->
 
 <!-- akb-spec:v1:prettier-result-protocol -->
 ## Prettier result classification
 
-Prettier must run with `--check` and the explicit stdin file path. Exit 0 means no diagnostic. Exit 1 must report a formatting difference with tool stdout and stderr in metadata. Other exit codes must fail the rule with the tool output rather than cache a format result.
+For stdin checks, Prettier must run with `--check` and the explicit stdin file path. For full worktree batches, it must use `--list-different` and attribute reported filenames to the selected files. Exit 0 means no formatting diagnostic; exit 1 reports differences. Other exits must fail with tool output rather than cache a format result.
 <!-- /akb-spec:v1:prettier-result-protocol -->
 
 <!-- akb-spec:v1:cspell-issue-output -->

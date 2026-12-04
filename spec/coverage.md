@@ -68,6 +68,7 @@ Paths in this table are relative to `packages/`. `Trivial` means a forwarding ba
 | `rules-git/src/index.ts` | Trivial: re-exports Git rules |
 | `rules-git/src/nested-gitignore.ts` | `git-ignore-placement`, `git-ignore-fixed-prefix` |
 | `rules-git/src/tracked-local.ts` | `git-local-files`, `git-tracked-scan-scope`; Q15 |
+| `rules-js/src/check-js-projects.ts` | `js-type-check-directive` |
 | `rules-js/src/fixture-copy.ts` | `js-test-fixture-copy`, `js-fixture-default-suffixes`; Q17 |
 | `rules-js/src/index.ts` | `api-js-rule-bundles`, `config-presets` |
 | `rules-js/src/package-name.ts` | `js-package-names`, `js-package-allowlist-boundaries` |
@@ -151,9 +152,9 @@ README files, `docs/`, `spec/`, and licenses are explanatory documents, review d
 
 ## Reconciliation and review passes
 
-Production: 72 modules (66 package sources, four repository scripts, one bundle config, one runner shell script). 68 have block links and 4 only forward exports. In addition, 47 test sources and 6 example sources are accounted for, for 125 source files total. Runner YAML, build recipes, and configuration inputs are inventoried separately from modules.
+Production: 73 modules (67 package sources, four repository scripts, one bundle config, one runner shell script). 69 have block links and 4 only forward exports. In addition, 47 test sources and 6 example sources are accounted for, for 126 source files total. Runner YAML, build recipes, and configuration inputs are inventoried separately from modules.
 
-The final ledger classifies 292 tracked paths. To compare package modules to the tracked inventory:
+The final ledger classifies 293 tracked paths. To compare package modules to the tracked inventory:
 
 ```sh
 diff -u \

@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import type { Diagnostic, Rule, RuleContext } from "@slop-lab/qg-core";
 import {
   type BlockRange,
@@ -6,11 +7,7 @@ import {
   ManagedMarkdownError,
   parseBlockRanges,
 } from "./managed-markdown.js";
-import {
-  checkReviewInventory,
-  inventoryPath,
-  specDirectory,
-} from "./review-inventory.js";
+import { checkReviewInventory } from "./review-inventory.js";
 
 export {
   type ManagedBlock,
@@ -22,6 +19,8 @@ export {
 export interface AkbSpecOptions {
   maxBlockLines?: number;
   maxBatchBlocks?: number;
+  /** Repository-relative directories, each with its own review inventory. */
+  specPaths?: string[];
 }
 
 export interface LocatedBlock extends BlockRange {
@@ -41,7 +40,7 @@ export type CheckSourceReferences = (
 ) => Promise<readonly SourceReferenceIssue[]>;
 
 const ruleId = "akb/spec-documents";
-const defaults = { maxBlockLines: 80, maxBatchBlocks: 20 };
+const defaults = { maxBlockLines: 80, maxBatchBlocks: 20, specPaths: ["spec"] };
 
 export function createAkbSpecRule(
   checkSourceReferences?: CheckSourceReferences,
@@ -80,15 +79,17 @@ export function createAkbSpecRule(
           metadata: { code },
         });
       }
-      const files = await specFiles(context);
+      const roots = specRoots(context.options);
+      const files = await specFiles(context, roots);
       const blocks = new Map<string, LocatedBlock>();
-      let complete = true;
-      let inventory: string | undefined;
+      const inventories = new Map<string, string>();
+      const incomplete = new Set<string>();
       const decoder = new TextDecoder("utf-8", {
         fatal: true,
         ignoreBOM: true,
       });
-      for (const path of files) {
+      for (const [path, root] of files) {
+        const isInventory = path === posix.join(root, "review-inventory.md");
         const raw = await context.fs.readFileBytes(path);
         let markdown: string;
         try {
@@ -96,7 +97,7 @@ export function createAkbSpecRule(
         } catch (error) {
           if (!(error instanceof TypeError)) throw error;
           report(path, "invalid-source", "Expected valid UTF-8 Markdown.", 1);
-          if (path !== inventoryPath) complete = false;
+          if (!isInventory) incomplete.add(root);
           continue;
         }
         const starts = lineStarts(markdown);
@@ -106,11 +107,11 @@ export function createAkbSpecRule(
         } catch (error) {
           if (!(error instanceof ManagedMarkdownError)) throw error;
           report(path, error.code, error.detail, lineAt(starts, error.offset));
-          if (path !== inventoryPath) complete = false;
+          if (!isInventory) incomplete.add(root);
           continue;
         }
-        if (path === inventoryPath) {
-          inventory = markdown;
+        if (isInventory) {
+          inventories.set(path, markdown);
           for (const block of parsed) {
             report(
               path,
@@ -135,7 +136,9 @@ export function createAkbSpecRule(
               `Duplicate anchor ${block.anchor}, first seen in ${first.path}.`,
               line,
             );
-            complete = false;
+            incomplete.add(root);
+            const firstRoot = files.get(first.path);
+            if (firstRoot !== undefined) incomplete.add(firstRoot);
           } else {
             blocks.set(block.anchor, { ...block, path });
           }
@@ -152,24 +155,32 @@ export function createAkbSpecRule(
           }
         }
       }
-      if (!files.includes(inventoryPath))
-        report(
-          inventoryPath,
-          "missing-inventory",
-          `Add ${inventoryPath} for the managed specification.`,
+      for (const root of roots) {
+        const path = posix.join(root, "review-inventory.md");
+        if (!files.has(path)) {
+          report(
+            path,
+            "missing-inventory",
+            `Add ${path} for the managed specification.`,
+          );
+          continue;
+        }
+        const inventory = inventories.get(path);
+        if (inventory === undefined) continue;
+        const localBlocks = new Map(
+          [...blocks].filter(([, block]) => files.get(block.path) === root),
         );
-      if (inventory !== undefined) {
         await checkReviewInventory(
           inventory,
           context.fs,
-          blocks,
-          limit(context.resolveConfig(inventoryPath).options, "maxBatchBlocks"),
-          complete,
-          ({ code, message, line }) =>
-            report(inventoryPath, code, message, line),
+          localBlocks,
+          root,
+          limit(context.resolveConfig(path).options, "maxBatchBlocks"),
+          !incomplete.has(root),
+          ({ code, message, line }) => report(path, code, message, line),
         );
       }
-      if (complete && checkSourceReferences) {
+      if (!incomplete.size && checkSourceReferences) {
         for (const issue of await checkSourceReferences(context, blocks)) {
           report(issue.path, "source-reference", issue.message, issue.line);
         }
@@ -179,33 +190,84 @@ export function createAkbSpecRule(
   };
 }
 
-function limit(options: AkbSpecOptions, key: keyof AkbSpecOptions): number {
+function limit(
+  options: AkbSpecOptions,
+  key: "maxBlockLines" | "maxBatchBlocks",
+): number {
   const value = options[key] ?? defaults[key];
   if (!Number.isSafeInteger(value) || value < 1)
     throw new Error(`${ruleId}: ${key} must be a positive integer.`);
   return value;
 }
 
-async function specFiles({
-  fs,
-}: RuleContext<AkbSpecOptions>): Promise<string[]> {
-  const files: string[] = [];
-  // Do not follow worktree symlinks when enrolling Markdown documents.
+function specRoots(options: AkbSpecOptions): string[] {
+  const paths = options.specPaths ?? defaults.specPaths;
   if (
-    !(await fs.readDirectory(".")).some(
-      ({ name, type }) => name === specDirectory && type === "directory",
+    !Array.isArray(paths) ||
+    paths.some(
+      (path) =>
+        typeof path !== "string" ||
+        !path
+          .replace(/\/$/, "")
+          .split("/")
+          .every(
+            (part) =>
+              part &&
+              part !== "." &&
+              part !== ".." &&
+              !/[\\:\p{Cc}]/u.test(part),
+          ),
     )
   )
-    return files;
-  const pending = [specDirectory];
-  for (const directory of pending) {
-    for (const entry of await fs.readDirectory(directory)) {
-      if (entry.type === "directory") pending.push(entry.path);
-      else if (entry.type === "file" && entry.name.endsWith(".md"))
-        files.push(entry.path);
+    throw new Error(
+      `${ruleId}: specPaths must be repository-relative directories.`,
+    );
+  const roots = [
+    ...new Set(paths.map((path) => path.replace(/\/$/, ""))),
+  ].sort();
+  if (
+    roots.some((root, index) =>
+      roots.slice(0, index).some((parent) => root.startsWith(`${parent}/`)),
+    )
+  )
+    throw new Error(`${ruleId}: specPaths must not overlap.`);
+  return roots;
+}
+
+async function specFiles(
+  { fs }: RuleContext<AkbSpecOptions>,
+  roots: string[],
+): Promise<Map<string, string>> {
+  const files = new Map<string, string>();
+  for (const root of roots) {
+    let directory = ".";
+    // Enroll real directories only, including every component of a nested root.
+    for (const part of root.split("/")) {
+      const entry = (await fs.readDirectory(directory)).find(
+        ({ name, type }) => name === part && type === "directory",
+      );
+      if (!entry) break;
+      directory = entry.path;
+    }
+    if (directory !== root) continue;
+    const pending = [root];
+    for (const directory of pending) {
+      for (const entry of await fs.readDirectory(directory)) {
+        if (entry.type === "directory") pending.push(entry.path);
+        else if (
+          entry.type === "file" &&
+          entry.name.endsWith(".md") &&
+          entry.name !== "DIRECTORY.md"
+        )
+          files.set(entry.path, root);
+      }
     }
   }
-  return files.sort();
+  return new Map(
+    [...files].sort(([left], [right]) =>
+      left < right ? -1 : left > right ? 1 : 0,
+    ),
+  );
 }
 
 export const akbSpecRule = createAkbSpecRule();

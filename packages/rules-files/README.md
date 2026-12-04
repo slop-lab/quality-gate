@@ -33,5 +33,5 @@ for configuration and staged scans.
 
 `createValidFileReferenceRule` composes versioned `FileReferencePlugin`
 extractors into externally reusable rules. The built-in source extractor checks
-whole-line slash comments. See the
+whole-line slash and hash comments. See the
 [source reference guide](https://github.com/slop-lab/quality-gate/blob/main/docs/source-references.md).

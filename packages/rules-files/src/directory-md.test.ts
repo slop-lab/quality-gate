@@ -52,7 +52,7 @@ ${rows}
 `;
 }
 
-test("staged inventory reads only index paths and contents; full inventory separates untracked files", async (t) => {
+test("staged inventories use index content; worktree inventories accept covered descendants", async (t) => {
   const fixture = await createFixture({
     ".gitignore": "ignored.txt\nforced.txt\n",
     "DIRECTORY.md": document(
@@ -79,7 +79,7 @@ test("staged inventory reads only index paths and contents; full inventory separ
   await git("add", "-A", "--force");
   await rm(fixture.path("deleted.txt"));
   await fixture.write("ignored.txt", "not scanned");
-  await fixture.write("pkg/tests/scratch.txt", "covered but not allowed");
+  await fixture.write("pkg/tests/scratch.txt", "covered by directory");
   await fixture.write("child/private.txt", "not covered by the parent");
   await fixture.write("local.txt", "allowed");
   await fixture.write("wrong.txt", "only a preceding directive");
@@ -97,7 +97,6 @@ test("staged inventory reads only index paths and contents; full inventory separ
     "Inventory pattern matches no path: deleted.txt.",
     "List child/private.txt in child/DIRECTORY.md.",
     "List pkg/undocumented.txt in DIRECTORY.md.",
-    `Untracked path pkg/tests/scratch.txt requires a ${id} line suppression with a reason on a matching inventory bullet.`,
     `Untracked path wrong.txt requires a ${id} line suppression with a reason on a matching inventory bullet.`,
   ]);
 });
@@ -224,4 +223,34 @@ test("concise inventories are checked by default without requiring a root docume
       "Missing required heading: Purpose.",
     ),
   );
+});
+
+test("new directory documents validate before staging, with optional tracked-only scope", async (t) => {
+  const fixture = await createFixture({
+    "DIRECTORY.md": document("- `app/`: Application.\n- `nested/`: Component."),
+    "app/main.js": "export {};",
+    "nested/existing.js": "export {};",
+  });
+  t.after(() => fixture.cleanup());
+  const git = (...args: string[]) => exec("git", args, { cwd: fixture.root });
+  await git("init", "--quiet");
+  await git("add", ".");
+  await fixture.write("app/new.js", "export {};");
+  await fixture.write(
+    "nested/DIRECTORY.md",
+    document("- `existing.js`: Existing source."),
+  );
+  assert.deepEqual((await scan(fixture.root)).diagnostics, []);
+  await fixture.write("nested/new.js", "export {};");
+  assert.deepEqual(
+    (await scan(fixture.root)).diagnostics.map(({ message }) => message),
+    ["List nested/new.js in nested/DIRECTORY.md."],
+  );
+  const result = await runQualityGate({
+    root: fixture.root,
+    mode: "full",
+    rules: [rule],
+    config: { rules: { [id]: ["error", { trackedOnly: true }] } },
+  });
+  assert.deepEqual(result.diagnostics, []);
 });

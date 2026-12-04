@@ -245,3 +245,67 @@ test("reject mutating and protocol-changing flags before launching tools", async
   }
   assert.equal(tool.calls.length, 0);
 });
+
+test("full worktree scans batch brace-selected paths and cache per-file diagnostics", async (t) => {
+  const fixture = await createFixture({
+    "a.js": "const a=1;",
+    "nested/b.ts": "const b = 2;\n",
+    "nested/c.yml": "c: true\n",
+    "skip.js": "ignored",
+    "other.json": "{}\n",
+  });
+  t.after(() => fixture.cleanup());
+  const calls: ProcessExecOptions[] = [];
+  let exitCode = 1;
+  const run = () =>
+    runQualityGate({
+      root: fixture.root,
+      mode: "full",
+      rules: [prettierRule],
+      process: {
+        async exec(options) {
+          if (options.args.includes("--version"))
+            return { exitCode: 0, stdout: "3.0.0", stderr: "" };
+          calls.push(options);
+          return {
+            exitCode,
+            stdout: "a.js\n",
+            stderr: exitCode === 2 ? "Invalid configuration" : "",
+          };
+        },
+      },
+      cacheStore: new JsonFileRuleCacheStore(fixture.path(".local/cache")),
+      config: {
+        rules: {
+          "external/prettier": [
+            "error",
+            { files: ["**/*.{js,{ts,yml}}"], ignoredPaths: ["skip.{js,ts}"] },
+          ],
+        },
+      },
+    });
+  const first = await run();
+  assert.deepEqual(
+    first.diagnostics.map(({ path }) => path),
+    ["a.js"],
+  );
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0]?.args.slice(-5), [
+    "--list-different",
+    "--",
+    fixture.path("a.js"),
+    fixture.path("nested/b.ts"),
+    fixture.path("nested/c.yml"),
+  ]);
+  assert.deepEqual(await run(), first);
+  assert.equal(calls.length, 1);
+  await fixture.write("nested/b.ts", "const b = 3;\n");
+  exitCode = 2;
+  await assert.rejects(run(), /Invalid configuration/);
+  exitCode = 1;
+  assert.deepEqual(
+    (await run()).diagnostics.map(({ path }) => path),
+    ["a.js"],
+  );
+  assert.equal(calls.length, 3);
+});

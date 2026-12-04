@@ -1,7 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, symlink } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -103,4 +103,68 @@ test("Markdown formatter outputs pass the same table policy as the original", as
     assert.notEqual(await fixture.read("table.md"), original);
     assert.equal((await check()).stdout, "PASS\n");
   }
+});
+
+test("real formatter adapters batch Prettier paths and select nested Biome config", async (t) => {
+  const fixture = await createFixture({
+    ".gitattributes": "* text=auto eol=lf\n",
+    "README.md": "# Formatter fixture\n",
+    ".prettierignore": "ignored.js\n",
+    "a.js": "const a=1;\n",
+    "spaced name.js": "const b=2;\n",
+    "ignored.js": "const c=3;\n",
+    "biome.json": '{"formatter":{"indentStyle":"tab"}}\n',
+    "root.cts": "if (true) {\n\tconsole.log(1);\n}\n",
+    "web/biome.json": '{"formatter":{"indentStyle":"space","indentWidth":4}}\n',
+    "web/src/main.mts": "if (true) {\n    console.log(1);\n}\n",
+    ".qg.yaml": JSON.stringify({
+      ruleModules: ["@slop-lab/qg-rules-prettier", "@slop-lab/qg-rules-biome"],
+      rules: {
+        "external/prettier": ["error", { files: ["**/*.{js,jsx}"] }],
+        "external/biome": ["error", { files: ["**/*.{cts,mts}"] }],
+      },
+      hooks: { preCommit: { installation: "off" } },
+    }),
+  });
+  t.after(() => fixture.cleanup());
+  await mkdir(fixture.path("node_modules"));
+  for (const [pkg, source] of [
+    ["prettier", "../examples/markdown-formatters/node_modules/prettier"],
+    ["@biomejs", "../examples/markdown-formatters/node_modules/@biomejs"],
+    ["@slop-lab", "../node_modules/@slop-lab"],
+  ]) {
+    await symlink(
+      fileURLToPath(new URL(source, import.meta.url)),
+      fixture.path(`node_modules/${pkg}`),
+      "junction",
+    );
+  }
+  const cwd = fixture.root;
+  await exec("git", ["init", "--quiet"], { cwd });
+  const run = () =>
+    exec(
+      process.execPath,
+      [cli, "check", "--full", "--rules-only", "--format", "json"],
+      { cwd },
+    );
+  await assert.rejects(run(), (error) => {
+    const { stdout, stderr } = /** @type {{stdout: string, stderr: string}} */ (
+      error
+    );
+    assert.ok(stdout, stderr);
+    const result =
+      /** @type {{ diagnostics: { ruleId: string, path: string }[] }} */ (
+        JSON.parse(stdout)
+      );
+    assert.deepEqual(
+      result.diagnostics.map(({ ruleId, path }) => [ruleId, path]),
+      [
+        ["external/prettier", "a.js"],
+        ["external/prettier", "spaced name.js"],
+      ],
+    );
+    return true;
+  });
+  assert.equal(await fixture.read("a.js"), "const a=1;\n");
+  assert.equal(await fixture.read("spaced name.js"), "const b=2;\n");
 });

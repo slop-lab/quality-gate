@@ -53,6 +53,12 @@ rules:
   project/public-package: error
   test/no-directory-fixture-copy: error
 
+overrides:
+  # This synthetic workspace intentionally contains competing lockfiles.
+  - files: ["packages/rules-js/test/fixtures/pnpm-with-npm-lock/package-lock.json"]
+    rules:
+      package-manager/no-npm-lock-with-pnpm: off
+
 hooks:
   preCommit:
     installation: auto

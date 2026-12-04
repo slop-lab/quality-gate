@@ -144,7 +144,11 @@ export function matchesAnyGlob(path: string, patterns: string[]): boolean {
 }
 
 export function globToRegExp(glob: string): RegExp {
-  let source = "^";
+  return new RegExp(`^${globSource(glob)}(?![\\s\\S])`, "s");
+}
+
+function globSource(glob: string): string {
+  let source = "";
   for (let index = 0; index < glob.length; index += 1) {
     const char = glob[index];
     if (char === "*") {
@@ -161,9 +165,35 @@ export function globToRegExp(glob: string): RegExp {
       }
     } else if (char === "?") {
       source += "[^/]";
+    } else if (char === "{") {
+      const group = globAlternatives(glob, index);
+      if (!group) source += "\\{";
+      else {
+        source += `(?:${group.parts.map(globSource).join("|")})`;
+        index = group.end;
+      }
     } else {
       source += char.replace(/[|\\{}()[\]^$+?.]/g, "\\$&");
     }
   }
-  return new RegExp(`${source}(?![\\s\\S])`, "s");
+  return source;
+}
+
+function globAlternatives(glob: string, start: number) {
+  const parts: string[] = [];
+  let offset = start + 1;
+  let depth = 0;
+  for (let index = offset; index < glob.length; index++) {
+    const char = glob[index];
+    if (char === "{") depth++;
+    else if (char === "}" && depth-- === 0) {
+      if (!parts.length) return undefined;
+      parts.push(glob.slice(offset, index));
+      return { parts, end: index };
+    } else if (char === "," && depth === 0) {
+      parts.push(glob.slice(offset, index));
+      offset = index + 1;
+    }
+  }
+  return undefined;
 }

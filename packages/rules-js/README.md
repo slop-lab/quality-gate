@@ -30,8 +30,8 @@ load each rule once. Alternatively, add `@slop-lab/qg-rules-js` to `ruleModules`
 
 | Rule | Responsibility |
 | --- | --- |
-| `js/require-ts-check` | Require an effective leading `// @ts-check` in JS source. |
-| `test/no-directory-fixture-copy` | Detect test code copying fixture directories using JS/TS syntax analysis. |
+| `js/require-ts-check` | Require a `checkJs` project or an effective leading `// @ts-check` in JS source. |
+| `test/no-directory-fixture-copy` | Detect broad fixture helpers and statically recursive Node filesystem copies in tests. |
 | `package/allowed-name` | Restrict entire package.json names using regular-expression allowlists. |
 | `package-manager/no-npm-lock-with-pnpm` | Reject npm lockfiles in pnpm workspaces. |
 | `pnpm/lockfile-is-current` | Check that pnpm would leave the lockfile unchanged. |
@@ -40,17 +40,25 @@ Library callers can import individual rules, `jsRules`/`rules` (the full collect
 `jsDirectiveRules`, `jsTestFixtureRules`, `packageJsonRules`, `packageManagerRules`,
 and `presets`. Core does not load any of these automatically.
 
-Staged scans use the injected index snapshot. pnpm lockfile validation constructs
-an isolated workspace from that snapshot, disables install scripts and removes
-the temporary workspace afterward. Changed scans also validate when a patch
-listed in `pnpm-workspace.yaml` changes, even if no manifest or lockfile changed.
-Fixture checks use a TypeScript AST so code samples and comments do not count
-as calls; import aliases and namespaces work.
+Staged scans use the index snapshot. The package manager rules find workspaces
+at the repository root and in subdirectories. Lockfile validation runs pnpm in
+the workspace's original relative location inside a temporary snapshot and
+disables install scripts. Changed scans also validate when a patch listed in
+that workspace's `pnpm-workspace.yaml` changes.
+
+Fixture checks use a TypeScript AST. The rule recognizes fixture helper aliases
+and namespace calls, plus `cp` and `cpSync` from `fs` or `fs/promises` with
+an inline options object containing `recursive: true`. It does not resolve
+dynamic function targets or options.
 Conventional `.test` and `.spec` suffixes work with JavaScript and TypeScript
 extensions, including `.mjs`, `.cjs`, `.mts`, and `.cts`. Use a scoped
-`testFileSuffixes` override for project-specific filenames. Set `baselineCommit`
-on `js/require-ts-check` to retain unchecked files already present at the same
-path in a reviewed Git commit without weakening the check for new files.
+`testFileSuffixes` override for project-specific filenames.
+
+`js/require-ts-check` recognizes JS selected by `tsconfig.json` or `jsconfig.json`
+with `checkJs: true`, including inherited settings and referenced projects.
+An effective `@ts-nocheck` fails even inside a `checkJs` project. Set
+`baselineCommit` to retain files that already lacked a checking directive at
+the same path in a reviewed commit; it does not permit `@ts-nocheck`.
 
 The CLI's language-independent recommended set has no runtime dependency on this
 package or its parser. Biome, Prettier, ESLint and CSpell adapters remain separate

@@ -15,8 +15,8 @@ may follow `Files`. Unknown, duplicate and out-of-order headings are errors.
 
 Inventory rows have the form `` - `relative/path`: description ``. Each file
 belongs to its closest ancestor with a `DIRECTORY.md`. Files without such an
-ancestor are unchecked unless a root inventory is required. A tracked document
-describes itself implicitly. A directory entry can point to a child with its own inventory,
+ancestor are unchecked unless a root inventory is required. A document, tracked
+or not, describes itself implicitly. A directory entry can point to a child with its own inventory,
 but cannot cover files owned by that child. Empty `Files` sections are allowed
 when there are no other paths to list.
 
@@ -37,10 +37,11 @@ These globs are relative to the QG root, not to each document.
 
 Staged checks use index paths and index documents, including staged deletions
 and rename origins. Full checks use the working tree: tracked paths still
-present and non-ignored untracked paths. A listed untracked file, including an
-untracked `DIRECTORY.md`, needs at least one matching row with a suppression
-and a reason at the end of the same bullet. An unlisted file is still an error.
-For example:
+present and non-ignored untracked paths. New files covered by a directory entry
+need no annotation. Files covered only by a file entry still need a reasoned
+same-line suppression until staged. An unlisted file is still an error. Set
+`trackedOnly: true` in the root rule options to exclude untracked paths from
+worktree inventories. For a file entry with a reason:
 
 ```markdown
 - `notes.txt`: Local notes. <!-- qg-suppress-line docs/directory-md-policy: Local draft. -->

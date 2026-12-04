@@ -147,3 +147,42 @@ test("Biome defaults to snapshot formatting and rejects unreliable stdin check/l
     assert.equal(tool.calls.length, before);
   }
 });
+
+test("Biome checks mts and cts using the nearest config, unless explicitly overridden", async (t) => {
+  const fixture = await createFixture({
+    "biome.json": "{}\n",
+    "root.cts": "export {};\n",
+    "web/biome.jsonc": "{}\n",
+    "web/src/foo.mts": "export {};\n",
+  });
+  t.after(() => fixture.cleanup());
+  const tool = mockTool({ exitCode: 0, stdout: "export {};\n", stderr: "" });
+  const run = (args: string[]) =>
+    runQualityGate({
+      root: fixture.root,
+      mode: "full",
+      rules: [biomeRule],
+      process: tool.provider,
+      config: {
+        rules: { "external/biome": ["error", { args }] },
+      },
+    });
+  await run([]);
+  const checks = tool
+    .checks()
+    .filter((call) => /\.[cm]ts$/.test(call.args.at(-1) ?? ""));
+  assert.equal(checks.length, 2);
+  const root = checks.find((call) => call.args.at(-1)?.endsWith("root.cts"));
+  const nested = checks.find((call) => call.args.at(-1)?.endsWith("foo.mts"));
+  assert.equal(root?.cwd, fixture.root);
+  assert.equal(nested?.cwd, fixture.path("web"));
+  const previous = tool.checks().length;
+  await run(["--config-path=biome.json"]);
+  for (const call of tool.checks().slice(previous)) {
+    assert.equal(call.cwd, fixture.root);
+    assert.deepEqual(
+      call.args.filter((arg) => arg.startsWith("--config-path")),
+      ["--config-path=biome.json"],
+    );
+  }
+});

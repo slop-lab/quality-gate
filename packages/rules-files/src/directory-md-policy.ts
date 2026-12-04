@@ -18,6 +18,8 @@ export interface DirectoryMdOptions {
   requireRoot?: boolean;
   /** Repository-relative file globs or directory globs with a trailing slash. */
   ignoredPaths?: string[];
+  /** Limit non-staged inventories to tracked paths across the repository. */
+  trackedOnly?: boolean;
 }
 
 type Context = RuleContext<DirectoryMdOptions>;
@@ -37,7 +39,12 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
     scope: "file",
     requires: ["fileContent", "process"],
     fixable: "none",
-    defaultOptions: { ignoredPaths: [], mode: "concise", requireRoot: false },
+    defaultOptions: {
+      ignoredPaths: [],
+      mode: "concise",
+      requireRoot: false,
+      trackedOnly: false,
+    },
   },
   async check(context) {
     if (context.mode === "changed" && !context.changes.length) return [];
@@ -47,6 +54,11 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
       typeof rootConfig.options.requireRoot !== "boolean"
     )
       throw new Error(`${directoryMdRuleId}: requireRoot must be a boolean.`);
+    if (
+      rootConfig.options.trackedOnly !== undefined &&
+      typeof rootConfig.options.trackedOnly !== "boolean"
+    )
+      throw new Error(`${directoryMdRuleId}: trackedOnly must be a boolean.`);
     const index = await gitPaths(
       context,
       ["--cached", "--deduplicate"],
@@ -54,9 +66,10 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
     );
     if (!index) return [];
     const tracked = new Set(index);
-    const untracked = context.staged
-      ? []
-      : ((await gitPaths(context, ["--others", "--exclude-standard"])) ?? []);
+    const untracked =
+      context.staged || rootConfig.options.trackedOnly
+        ? []
+        : ((await gitPaths(context, ["--others", "--exclude-standard"])) ?? []);
     if (!context.staged) {
       for (const deleted of (await gitPaths(context, ["--deleted"])) ?? [])
         tracked.delete(deleted);
@@ -163,28 +176,32 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
         );
       }
       const matched = new Set<DirectoryMdEntry>();
-      const directoryMatches = new Map<string, DirectoryMdEntry[]>();
+      const directoryMatches = new Set<string>();
       for (const child of contents.directories) {
         const matches = directoryEntries.match(
           relativeTo(directory, child),
           matched,
         );
-        if (matches.length) directoryMatches.set(child, matches);
+        if (matches.length) directoryMatches.add(child);
       }
       for (const file of contents.files) {
         const matches = fileEntries.match(relativeTo(directory, file), matched);
-        if ((file === path && tracked.has(file)) || isIgnored(file)) continue;
-        let first = matches[0];
-        let allowsUntracked = matches.some((entry) => entry.allowsUntracked);
+        if (file === path || isIgnored(file)) continue;
+        let coveredByDirectory = false;
         for (const child of ancestors(posix.dirname(file), directory)) {
-          const hits = directoryMatches.get(child);
-          if (!hits) continue;
-          first ??= hits[0];
-          allowsUntracked ||= hits.some((entry) => entry.allowsUntracked);
+          if (!directoryMatches.has(child)) continue;
+          coveredByDirectory = true;
+          break;
         }
-        if (!first) {
+        const first = matches[0];
+        if (!first && !coveredByDirectory) {
           report(`List ${file} in ${path}.`);
-        } else if (!tracked.has(file) && !allowsUntracked) {
+        } else if (
+          first &&
+          !tracked.has(file) &&
+          !coveredByDirectory &&
+          !matches.some((entry) => entry.allowsUntracked)
+        ) {
           report(
             `Untracked path ${file} requires a ${directoryMdRuleId} line suppression with a reason on a matching inventory bullet.`,
             first.line,

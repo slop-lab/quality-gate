@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import {
   type Diagnostic,
   type GeneratedArtifactRuleOptions,
@@ -7,6 +8,10 @@ import {
   type Rule,
   type RuleContext,
 } from "@slop-lab/qg-core";
+import {
+  checkedJavaScriptPaths,
+  projectConfigName,
+} from "./check-js-projects.js";
 
 export interface RequireTsCheckOptions
   extends GeneratedArtifactRuleOptions,
@@ -29,7 +34,7 @@ export const requireTsCheckRule: Rule<RequireTsCheckOptions> = {
     id: "js/require-ts-check",
     name: "Require JavaScript type checking",
     description:
-      "Requires an effective leading // @ts-check directive in JavaScript files.",
+      "Requires JavaScript type checking through a project config or an effective leading // @ts-check directive.",
     defaultSeverity: "error",
     supports: ["changed", "full"],
     scope: "file",
@@ -40,7 +45,8 @@ export const requireTsCheckRule: Rule<RequireTsCheckOptions> = {
   },
   async check(context) {
     const baseline = new GitBaseline(context);
-    const diagnostics: Diagnostic[] = [];
+    const candidates = new Map<string, string>();
+    const inspections: { path: string; disabled: boolean }[] = [];
     for (const path of await candidatePaths(context)) {
       const resolved = context.resolveConfig(path);
       const options = { ...defaults, ...resolved.options };
@@ -50,21 +56,43 @@ export const requireTsCheckRule: Rule<RequireTsCheckOptions> = {
         !(await context.fs.isFile(path))
       )
         continue;
-      if (hasEffectiveTsCheck(await context.fs.readFile(path))) continue;
-      const previous = await baseline.read(options.baselineCommit, path);
-      if (previous !== undefined && !hasEffectiveTsCheck(previous)) continue;
+      const content = await context.fs.readFile(path);
+      const directive = tsCheckDirective(content);
+      if (directive === "check") continue;
+      inspections.push({ path, disabled: directive === "nocheck" });
+      if (directive === undefined) candidates.set(path, content);
+    }
+    const checked = candidates.size
+      ? await checkedJavaScriptPaths(
+          context.fs,
+          defaults.ignoredDirectories,
+          candidates,
+        )
+      : new Set<string>();
+    const diagnostics: Diagnostic[] = [];
+    for (const { path, disabled } of inspections) {
+      const resolved = context.resolveConfig(path);
+      if (!disabled) {
+        if (checked.has(path)) continue;
+        const previous = await baseline.read(
+          resolved.options.baselineCommit,
+          path,
+        );
+        if (previous !== undefined && tsCheckDirective(previous) !== "check")
+          continue;
+      }
       diagnostics.push({
         ruleId: requireTsCheckRule.metadata.id,
         severity: resolved.severity,
         message:
-          "JavaScript files must enable type checking with a leading // @ts-check directive; a later @ts-nocheck must not override it.",
+          "JavaScript files must be covered by checkJs or have a leading // @ts-check directive; an effective @ts-nocheck is not allowed.",
         path,
         line: 1,
         column: 1,
         scope: "file",
         suggestedFix: {
           message:
-            "Add // @ts-check before code (after any shebang), and remove or replace an overriding @ts-nocheck.",
+            "Include the file in a checkJs project or add // @ts-check before code (after any shebang). Remove any overriding @ts-nocheck.",
         },
       });
     }
@@ -75,7 +103,14 @@ export const requireTsCheckRule: Rule<RequireTsCheckOptions> = {
 async function candidatePaths(
   context: RuleContext<RequireTsCheckOptions>,
 ): Promise<string[]> {
-  if (context.mode === "changed") {
+  if (
+    context.mode === "changed" &&
+    !context.changes.some(({ path, oldPath }) =>
+      [path, oldPath].some(
+        (name) => name && projectConfigName.test(posix.basename(name)),
+      ),
+    )
+  ) {
     return [
       ...new Set(
         context.changes
@@ -118,9 +153,9 @@ function isJavaScript(
 }
 
 /** Scan leading trivia only; never mistake a string or a body comment for a pragma. */
-function hasEffectiveTsCheck(content: string): boolean {
+function tsCheckDirective(content: string): "check" | "nocheck" | undefined {
   let offset = 0;
-  let enabled = false;
+  let effective: "check" | "nocheck" | undefined;
   if (content.startsWith("#!")) {
     while (
       offset < content.length &&
@@ -143,12 +178,14 @@ function hasEffectiveTsCheck(content: string): boolean {
       const directive = /^\/\/\/?\s*@(ts-check|ts-nocheck)(?=\s|:|$)/i.exec(
         content.slice(start, offset),
       );
-      if (directive) enabled = directive[1]?.toLowerCase() === "ts-check";
+      if (directive)
+        effective =
+          directive[1]?.toLowerCase() === "ts-check" ? "check" : "nocheck";
     } else if (content.startsWith("/*", offset)) {
       const end = content.indexOf("*/", offset + 2);
       if (end < 0) break;
       offset = end + 2;
     } else break;
   }
-  return enabled;
+  return effective;
 }

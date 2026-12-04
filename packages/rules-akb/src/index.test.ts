@@ -89,6 +89,7 @@ test("checks association, importance, evidence, batch counts, and configured siz
           .replace("`example`", "`orphan`")
           .replace("../src/evidence%20file.ts#L1", "../src/missing.ts"),
       ].join("\n"),
+      batch.replace("| 1 |", "| 3 |"),
     ),
   });
   t.after(() => fixture.cleanup());
@@ -106,12 +107,12 @@ test("checks association, importance, evidence, batch counts, and configured siz
       "inventory-entry",
       "evidence",
       "inventory-entry",
-      "review-batch",
       "batch-size",
+      "review-batch",
     ],
   );
   assert.match(diagnostics[0]?.message ?? "", /3 body lines/);
-  assert.match(diagnostics.at(-1)?.message ?? "", /2 blocks/);
+  assert.match(diagnostics.at(-1)?.message ?? "", /lists 3 blocks but only 2/);
 });
 
 test("reports duplicate anchors across files and refuses malformed UTF-8 and BOMs", async (t) => {
@@ -213,5 +214,61 @@ test("lets a reference extension resolve anchors and rejects a partial index", a
       ({ metadata }) => metadata?.code,
     ),
     ["unclosed-block"],
+  );
+});
+
+test("configured nested spec roots ignore directory inventories and resolve links locally", async (t) => {
+  const fixture = await createFixture({
+    "docs/specs/claims.md": valid[claims],
+    "docs/specs/DIRECTORY.md": "# Repository directory inventory\n",
+    "docs/specs/nested/DIRECTORY.md": "# Nested directory inventory\n",
+    "docs/specs/review-inventory.md": review(
+      entry.replace("../src/", "../../src/"),
+    ),
+    [evidence]: valid[evidence],
+    "spec/ordinary.md": "# Not enrolled\n",
+  });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await run(fixture, {
+    options: { specPaths: ["docs/specs/"] },
+  });
+  assert.deepEqual(diagnostics, []);
+});
+
+test("review batches can use multiple tables, span documents, and share a document without double counting", async (t) => {
+  const entries = [
+    entry,
+    entry.replace("`example`", "`extra`"),
+    entry.replace("`example`", "`another`").replace("claims.md", "other.md"),
+  ].join("\n");
+  const batches = [
+    "| Cross-file topic | [Claims](claims.md), [Other](other.md) | 1 | Pending |",
+    "",
+    "### Separate review",
+    "",
+    "| Batch | Scope | Blocks | Owner discussion |",
+    "| --- | --- | --- | --- |",
+    "| First claims topic | [Claims](claims.md) | 1 | Pending |",
+    "| Second claims topic | [Claims](claims.md) | 1 | Pending |",
+  ].join("\n");
+  const fixture = await createFixture({
+    ...valid,
+    [claims]: valid[claims] + block("extra"),
+    "spec/other.md": header + block("another"),
+    [inventory]: review(entries, batches),
+  });
+  t.after(() => fixture.cleanup());
+  const options = { options: { maxBatchBlocks: 1 } };
+  assert.deepEqual((await run(fixture, options)).diagnostics, []);
+  await fixture.write(
+    inventory,
+    review(entries, batches.replace(", [Other](other.md)", "")),
+  );
+  assert.deepEqual(
+    (await run(fixture, options)).diagnostics.map(({ message }) => message),
+    [
+      "Batch for spec/claims.md lists 1 blocks but only 0 can be assigned without double counting.",
+      "Add 1 unassigned blocks from spec/other.md to the review batches.",
+    ],
   );
 });

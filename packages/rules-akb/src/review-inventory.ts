@@ -6,8 +6,6 @@ import { gfmTableFromMarkdown } from "mdast-util-gfm-table";
 import { gfmTable } from "micromark-extension-gfm-table";
 import { isManagedAnchor } from "./managed-markdown.js";
 
-export const specDirectory = "spec";
-export const inventoryPath = `${specDirectory}/review-inventory.md`;
 const blockHeaders = [
   "Block ID",
   "Title",
@@ -36,6 +34,7 @@ export async function checkReviewInventory(
   markdown: string,
   fs: FileSystemProvider,
   blocks: ReadonlyMap<string, { path: string }>,
+  specDirectory: string,
   maxBatchBlocks: number,
   complete: boolean,
   report: Report,
@@ -72,25 +71,42 @@ export async function checkReviewInventory(
     }
   }
 
-  function rows(section: string, expected: string[]): TableRow[] | undefined {
+  function rows(
+    section: string,
+    expected: string[],
+    split = false,
+  ): TableRow[] | undefined {
     const found = sections.get(section);
-    const table = found?.tables[0];
-    const header = table?.children[0];
     if (
-      found?.headings !== 1 ||
-      found.tables.length !== 1 ||
-      !table ||
-      header?.children.length !== expected.length ||
-      expected.some((label, column) => text(header.children[column]) !== label)
+      !found?.tables.length ||
+      (!split && (found.headings !== 1 || found.tables.length !== 1))
     ) {
       report({
         code: "inventory-table",
         line: found?.line,
-        message: `Expected one ${section} table with columns: ${expected.join(", ")}.`,
+        message: `Expected ${split ? "at least one" : "one"} ${section} table with columns: ${expected.join(", ")}.`,
       });
       return undefined;
     }
-    return table.children.slice(1);
+    const result: TableRow[] = [];
+    for (const table of found.tables) {
+      const header = table.children[0];
+      if (
+        header?.children.length !== expected.length ||
+        expected.some(
+          (label, column) => text(header.children[column]) !== label,
+        )
+      ) {
+        report({
+          code: "inventory-table",
+          line: table.position?.start.line,
+          message: `Expected ${section} columns: ${expected.join(", ")}.`,
+        });
+        return undefined;
+      }
+      result.push(...table.children.slice(1));
+    }
+    return result;
   }
 
   const entries = rows("Block inventory", blockHeaders);
@@ -119,7 +135,7 @@ export async function checkReviewInventory(
         });
       listed.add(id);
       const block = blocks.get(id);
-      const titlePath = oneLink(title);
+      const titlePath = oneLink(title, specDirectory);
       if (complete && !block) {
         report({
           code: "inventory-entry",
@@ -143,7 +159,7 @@ export async function checkReviewInventory(
           message: `Importance for ${id} must be P0, P1, P2, or P3.`,
         });
       }
-      const urls = evidenceLinks(evidenceCell);
+      const urls = linkList(evidenceCell);
       if (!urls) {
         report({
           code: "evidence",
@@ -152,7 +168,7 @@ export async function checkReviewInventory(
         });
       } else {
         for (const url of urls) {
-          const path = localPath(url);
+          const path = localPath(url, specDirectory);
           if (path !== undefined && !evidence.has(path))
             evidence.set(path, await fs.isFile(path));
           if (!path || !evidence.get(path)) {
@@ -174,64 +190,117 @@ export async function checkReviewInventory(
     }
   }
 
-  const batches = rows("Proposed review batches", batchHeaders);
+  const batches = rows("Proposed review batches", batchHeaders, true);
   if (!batches) return;
   const counts = new Map<string, number>();
   for (const block of blocks.values())
     counts.set(block.path, (counts.get(block.path) ?? 0) + 1);
-  const covered = new Set<string>();
+  const scopes: Batch[] = [];
   for (const row of batches) {
     const line = row.position?.start.line;
     const [, scope, countCell] = row.children;
-    const scopePath = oneLink(scope);
-    const count = text(countCell) ?? "";
+    const paths = linkList(scope)?.map((url) => localPath(url, specDirectory));
+    const count = Number(text(countCell));
     if (
       row.children.length !== batchHeaders.length ||
-      !scopePath?.startsWith(`${specDirectory}/`) ||
-      !scopePath.endsWith(".md") ||
-      scopePath === inventoryPath ||
-      !/^[1-9][0-9]*$/u.test(count) ||
-      !Number.isSafeInteger(Number(count))
+      !paths?.length ||
+      !paths.every(
+        (path): path is string =>
+          path?.startsWith(`${specDirectory}/`) === true &&
+          path.endsWith(".md") &&
+          posix.basename(path) !== "DIRECTORY.md" &&
+          path !== `${specDirectory}/review-inventory.md`,
+      ) ||
+      new Set(paths).size !== paths.length ||
+      !/^[1-9][0-9]*$/u.test(text(countCell) ?? "") ||
+      !Number.isSafeInteger(count)
     ) {
       report({
         code: "review-batch",
         line,
         message:
-          "Expected four columns, a spec document link, and a positive block count.",
+          "Expected four columns, one or more comma-separated spec document links, and a positive block count.",
       });
       continue;
     }
-    if (covered.has(scopePath)) {
-      report({
-        code: "review-batch",
-        line,
-        message: `Spec document ${scopePath} has more than one review batch.`,
-      });
-    }
-    covered.add(scopePath);
-    if (!complete) continue;
-    const actual = counts.get(scopePath) ?? 0;
-    if (actual !== Number(count)) {
-      report({
-        code: "review-batch",
-        line,
-        message: `Batch for ${scopePath} lists ${count} blocks but contains ${actual}.`,
-      });
-    }
-  }
-  if (!complete) return;
-  for (const [path, count] of counts) {
-    if (!covered.has(path))
-      report({
-        code: "review-batch",
-        message: `Add a review batch for ${path}.`,
-      });
     if (count > maxBatchBlocks) {
       report({
         code: "batch-size",
-        message: `Batch for ${path} contains ${count} blocks; the limit is ${maxBatchBlocks}. Split the batch across spec documents.`,
+        line,
+        message: `Batch lists ${count} blocks; the limit is ${maxBatchBlocks}. Split it into smaller batches.`,
       });
     }
+    const missing = complete ? paths.filter((path) => !counts.has(path)) : [];
+    if (missing.length) {
+      report({
+        code: "review-batch",
+        line,
+        message: `Batch scope has no managed blocks: ${missing.join(", ")}.`,
+      });
+    } else scopes.push({ paths, count, line });
+  }
+  if (complete) checkBatchCoverage(scopes, counts, report);
+}
+
+interface Batch {
+  paths: string[];
+  count: number;
+  line?: number;
+}
+
+function checkBatchCoverage(
+  batches: Batch[],
+  remaining: Map<string, number>,
+  report: Report,
+) {
+  // Match each requested slot to a distinct block in its scope. Move an earlier
+  // assignment when an overlapping batch has fewer choices of document.
+  const assigned = new Map<string, Map<Batch, number>>();
+  function assign(batch: Batch, visited: Set<string>): boolean {
+    for (const path of batch.paths) {
+      if (visited.has(path)) continue;
+      visited.add(path);
+      const free = remaining.get(path) ?? 0;
+      let owners = assigned.get(path);
+      if (!owners) {
+        owners = new Map();
+        assigned.set(path, owners);
+      }
+      if (free > 0) {
+        remaining.set(path, free - 1);
+      } else {
+        let moved = false;
+        for (const [other, count] of owners) {
+          if (other === batch || !assign(other, visited)) continue;
+          if (count === 1) owners.delete(other);
+          else owners.set(other, count - 1);
+          moved = true;
+          break;
+        }
+        if (!moved) continue;
+      }
+      owners.set(batch, (owners.get(batch) ?? 0) + 1);
+      return true;
+    }
+    return false;
+  }
+  for (const batch of batches) {
+    let used = 0;
+    while (used < batch.count && assign(batch, new Set())) used++;
+    if (used !== batch.count) {
+      report({
+        code: "review-batch",
+        line: batch.line,
+        message: `Batch for ${batch.paths.join(", ")} lists ${batch.count} blocks but only ${used} can be assigned without double counting.`,
+      });
+    }
+  }
+  for (const [path, count] of remaining) {
+    if (count)
+      report({
+        code: "review-batch",
+        message: `Add ${count} unassigned blocks from ${path} to the review batches.`,
+      });
   }
 }
 
@@ -242,14 +311,17 @@ function text(cell: TableCell | undefined): string | undefined {
     : undefined;
 }
 
-function oneLink(cell: TableCell | undefined): string | undefined {
+function oneLink(
+  cell: TableCell | undefined,
+  directory: string,
+): string | undefined {
   const node = cell?.children[0];
   return cell?.children.length === 1 && node?.type === "link"
-    ? localPath(node.url)
+    ? localPath(node.url, directory)
     : undefined;
 }
 
-function evidenceLinks(cell: TableCell | undefined): string[] | undefined {
+function linkList(cell: TableCell | undefined): string[] | undefined {
   if (!cell) return undefined;
   const urls: string[] = [];
   let expectsLink = true;
@@ -262,7 +334,7 @@ function evidenceLinks(cell: TableCell | undefined): string[] | undefined {
   return expectsLink ? undefined : urls;
 }
 
-function localPath(url: string): string | undefined {
+function localPath(url: string, directory: string): string | undefined {
   const pathOnly = url.split(/[?#]/u, 1)[0];
   if (!pathOnly) return undefined;
   let relative: string;
@@ -275,6 +347,6 @@ function localPath(url: string): string | undefined {
   for (let index = 0; index < relative.length; index++) {
     if (relative.charCodeAt(index) < 32) return undefined;
   }
-  const path = posix.join(specDirectory, relative);
+  const path = posix.join(directory, relative);
   return path === ".." || path.startsWith("../") ? undefined : path;
 }

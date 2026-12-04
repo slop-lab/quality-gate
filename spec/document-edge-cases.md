@@ -25,7 +25,7 @@ Markdown extraction must bind reference-form links and images to the first parse
 <!-- akb-spec:v1:source-comment-location -->
 ## Slash comment reference spans
 
-The built-in source reference extractor must recognize `//`, `///`, and `//!` after optional leading whitespace. It must ignore a slash comment following code and resolve each matching line independently. Its occurrence span must point to the destination text when located, including the preceding comment prefix in the one-based column calculation. A supplied `extensions` array replaces the default case-insensitive suffix filter.
+The built-in extractor recognizes `//`, `///`, `//!`, and for supported hash-comment extensions `#`, after optional leading whitespace. It ignores shebangs and trailing comments and resolves each matching line independently. Its occurrence span points to the destination text when located and includes the comment prefix in the one-based column calculation. A supplied `extensions` array replaces the default case-insensitive suffix filter.
 <!-- /akb-spec:v1:source-comment-location -->
 
 <!-- akb-spec:v1:markdown-pipe-boundaries -->
@@ -61,5 +61,5 @@ A selected directory's warning and error limits must each be safe nonnegative in
 <!-- akb-spec:v1:directory-inventory-entry-exemptions -->
 ## Directory inventory exemptions
 
-`docs/directory-md-policy` must not require a tracked inventory to list itself. Ignore patterns match repository-relative paths; a trailing slash extends the ignore to contents below that directory. A visible, ignored path may satisfy an existing inventory pattern, while omission of that ignored path must not produce a missing-entry error.
+`docs/directory-md-policy` must not require an inventory to list itself, even when untracked. Ignore patterns match repository-relative paths; a trailing slash extends the ignore to contents below that directory. A visible, ignored path may satisfy an existing inventory pattern, while omission of that ignored path must not produce a missing-entry error.
 <!-- /akb-spec:v1:directory-inventory-entry-exemptions -->

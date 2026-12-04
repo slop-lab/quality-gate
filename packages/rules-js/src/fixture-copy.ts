@@ -28,7 +28,7 @@ export const noDirectoryFixtureCopyRule: Rule<NoDirectoryFixtureCopyOptions> = {
     id: "test/no-directory-fixture-copy",
     name: "No directory fixture copy",
     description:
-      "Reports tests that copy fixture directories instead of constructing focused fixtures.",
+      "Reports broad fixture helper calls and native fs copies with literal recursive: true in test files.",
     defaultSeverity: "warning",
     supports: ["changed", "full"],
     scope: "file",
@@ -148,6 +148,7 @@ function findCalls(content: string, path: string): Location[] {
   );
   const locations: Location[] = [];
   const names = new Set(["createFixtureFromDirectory"]);
+  const native = nativeCopyBindings(source);
   for (const statement of source.statements) {
     if (
       !ts.isImportDeclaration(statement) ||
@@ -172,7 +173,10 @@ function findCalls(content: string, path: string): Location[] {
         : ts.isPropertyAccessExpression(callee)
           ? callee.name
           : undefined;
-      if (name && names.has(name.text)) {
+      if (
+        name &&
+        (names.has(name.text) || isRecursiveNativeCopy(node, native))
+      ) {
         const position = source.getLineAndCharacterOfPosition(
           name.getStart(source),
         );
@@ -186,4 +190,118 @@ function findCalls(content: string, path: string): Location[] {
   }
   visit(source);
   return locations;
+}
+
+function nativeCopyBindings(source: ts.SourceFile) {
+  const modules = new Set<string>();
+  const calls = new Set<string>();
+  const add = (imported: string, local: string) => {
+    if (imported === "promises") modules.add(local);
+    if (imported === "cp" || imported === "cpSync") calls.add(local);
+  };
+  for (const statement of source.statements) {
+    if (
+      ts.isImportDeclaration(statement) &&
+      ts.isStringLiteral(statement.moduleSpecifier) &&
+      isFsModule(statement.moduleSpecifier.text)
+    ) {
+      const clause = statement.importClause;
+      if (clause?.isTypeOnly) continue;
+      if (clause?.name) modules.add(clause.name.text);
+      const bindings = clause?.namedBindings;
+      if (bindings && ts.isNamespaceImport(bindings))
+        modules.add(bindings.name.text);
+      if (bindings && ts.isNamedImports(bindings)) {
+        for (const element of bindings.elements) {
+          if (!element.isTypeOnly)
+            add((element.propertyName ?? element.name).text, element.name.text);
+        }
+      }
+    } else if (ts.isVariableStatement(statement)) {
+      for (const { initializer, name } of statement.declarationList
+        .declarations) {
+        if (!initializer || !isFsRequire(initializer)) continue;
+        if (ts.isIdentifier(name)) modules.add(name.text);
+        else if (ts.isObjectBindingPattern(name)) {
+          for (const element of name.elements) {
+            if (!ts.isIdentifier(element.name) || element.dotDotDotToken)
+              continue;
+            const property = element.propertyName ?? element.name;
+            if (ts.isIdentifier(property) || ts.isStringLiteral(property))
+              add(property.text, element.name.text);
+          }
+        }
+      }
+    }
+  }
+  return { modules, calls };
+}
+
+function isFsModule(name: string): boolean {
+  return /^(?:node:)?fs(?:\/promises)?$/.test(name);
+}
+
+function isFsRequire(expression: ts.Expression): boolean {
+  if (
+    ts.isPropertyAccessExpression(expression) &&
+    expression.name.text === "promises"
+  )
+    return isFsRequire(expression.expression);
+  if (!ts.isCallExpression(expression)) return false;
+  const [argument] = expression.arguments;
+  return (
+    ts.isIdentifier(expression.expression) &&
+    expression.expression.text === "require" &&
+    argument !== undefined &&
+    ts.isStringLiteral(argument) &&
+    isFsModule(argument.text)
+  );
+}
+
+function isRecursiveNativeCopy(
+  call: ts.CallExpression,
+  bindings: ReturnType<typeof nativeCopyBindings>,
+): boolean {
+  const options = call.arguments[2];
+  if (!options || !ts.isObjectLiteralExpression(options)) return false;
+  const callee = call.expression;
+  if (ts.isIdentifier(callee)) {
+    if (!bindings.calls.has(callee.text)) return false;
+  } else if (ts.isPropertyAccessExpression(callee)) {
+    if (callee.name.text !== "cp" && callee.name.text !== "cpSync")
+      return false;
+    const member = callee.expression;
+    const receiver =
+      ts.isPropertyAccessExpression(member) && member.name.text === "promises"
+        ? member.expression
+        : member;
+    if (
+      !(ts.isIdentifier(receiver) && bindings.modules.has(receiver.text)) &&
+      !isFsRequire(receiver)
+    )
+      return false;
+  } else return false;
+
+  // A later spread or computed key could overwrite the literal value.
+  for (let index = options.properties.length - 1; index >= 0; index--) {
+    const property = options.properties[index];
+    if (!property || ts.isSpreadAssignment(property)) return false;
+    const key = property.name;
+    const name = key && ts.isComputedPropertyName(key) ? key.expression : key;
+    if (
+      !name ||
+      (!ts.isIdentifier(name) &&
+        !ts.isStringLiteral(name) &&
+        !ts.isNumericLiteral(name))
+    )
+      return false;
+    if (key && ts.isComputedPropertyName(key) && ts.isIdentifier(name))
+      return false;
+    if (name.text === "recursive")
+      return (
+        ts.isPropertyAssignment(property) &&
+        property.initializer.kind === ts.SyntaxKind.TrueKeyword
+      );
+  }
+  return false;
 }

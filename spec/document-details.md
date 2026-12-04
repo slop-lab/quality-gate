@@ -61,7 +61,7 @@ A `Files` entry must be a single `-` bullet with an inline-code path or glob, a 
 <!-- akb-spec:v1:directory-untracked-reasons -->
 ## Directory untracked annotations
 
-An untracked working-tree path not excluded by ignore settings must have a matching entry with a same-line `qg-suppress-line` comment naming `docs/directory-md-policy` and a reason that is not blank. A matching directory entry can grant this allowance to owned descendants. These comments grant only the untracked allowance, not blanket suppression of directory policy diagnostics.
+An untracked working-tree file covered only by a matching file entry requires a same-line `qg-suppress-line` comment naming `docs/directory-md-policy` and a reason that is not blank. Directory entries cover owned descendants without a reason, and the inventory itself is exempt even when untracked. Set the root rule's `trackedOnly` option to ignore untracked paths entirely. A reason comment grants only the untracked allowance, not blanket suppression of inventory errors.
 <!-- /akb-spec:v1:directory-untracked-reasons -->
 
 <!-- akb-spec:v1:suppression-range-pairing -->

@@ -1,3 +1,4 @@
+import { posix, resolve } from "node:path";
 import type { Diagnostic, ProcessResult } from "@slop-lab/qg-core";
 import {
   createStdinRule,
@@ -24,6 +25,8 @@ export const biomeRule = createStdinRule<BiomeOptions>({
     "**/*.mjs",
     "**/*.cjs",
     "**/*.ts",
+    "**/*.mts",
+    "**/*.cts",
     "**/*.tsx",
     "**/*.json",
     "**/*.jsonc",
@@ -37,6 +40,15 @@ export const biomeRule = createStdinRule<BiomeOptions>({
         "external/biome: only format mode supports reliable stdin validation. Run biome check or biome lint through shared checks instead.",
       );
     validateStdinArgs("external/biome", options.args ?? []);
+  },
+  async workingDirectory(options, { root, relativePath, worktree }) {
+    if (options.args?.some((arg) => /^--config-path(?:=|$)/.test(arg)))
+      return root;
+    const config = await worktree.findNearest(
+      ["biome.json", "biome.jsonc"],
+      posix.dirname(relativePath),
+    );
+    return config ? resolve(root, config.directory) : root;
   },
   args: (path, options) => [
     options.mode ?? "format",

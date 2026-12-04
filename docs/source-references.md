@@ -1,8 +1,8 @@
 # Source file references and extractor plugins
 
 The recommended rules include `source/valid-reference`. It recognizes inline
-Markdown links in whole-line `//`, `///`, and `//!` comments and validates local
-targets relative to the source file:
+Markdown links in whole-line source comments and validates local targets
+relative to the source file:
 
 ```ts
 // [schema](../schema.json)
@@ -10,12 +10,12 @@ targets relative to the source file:
 //! [project guide](/docs/guide.md#usage)
 ```
 
-The built-in extractor covers common slash-comment source extensions, including
-C, C++, C#, Go, Java, JavaScript, Kotlin, Rust, Scala, Swift, and TypeScript.
-Set its `extensions` option to replace that list. It deliberately ignores
-trailing comments after code and Markdown reference definitions split across
-multiple comment lines; this avoids treating strings and ordinary source text
-as references. URL, email, and same-document fragment targets are also ignored.
+The extractor supports `//`, `///`, and `//!` in common slash-comment languages,
+including C, C++, C#, Go, Java, JavaScript, Kotlin, Rust, Scala, Swift, and
+TypeScript. It also supports `#` in shell scripts, Python, Ruby, YAML, and TOML.
+Set `extensions` to replace the suffix list. Shebangs, trailing comments after
+code, and reference definitions split across comment lines are not checked.
+URL, email, and same-document fragment targets are also ignored.
 
 There is no language-neutral standard that gives Markdown meaning to every
 ordinary `//` comment. This syntax is therefore a QG convention. Existing

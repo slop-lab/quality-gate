@@ -210,3 +210,77 @@ test("a pinned commit exempts unchecked legacy files only at their original path
     );
   }
 });
+
+test("accepts only JS selected by valid checkJs projects, including inherited and referenced configs", async (t) => {
+  const fixture = await createFixture({
+    "tsconfig.json":
+      '{"files":[],"references":[{"path":"./config/tsconfig.app.json"}]}',
+    "config/tsconfig.app.json":
+      '{"extends":"./shared.json","include":["../src/**/*"],"exclude":["../src/excluded"]}',
+    "config/shared.json":
+      '{ // comments are accepted\n"compilerOptions":{"checkJs":true},\n}',
+    "src/app.mjs": "import './excluded/imported.js';",
+    "src/disabled.cjs": "// @ts-nocheck\nmodule.exports = 1;",
+    "src/excluded/index.js": "export {};",
+    "src/excluded/imported.js": "export {};",
+    "web/jsconfig.json":
+      '{"compilerOptions":{"checkJs":true},"files":["main.jsx"]}',
+    "web/main.jsx": "export {};",
+    "web/other.js": "export {};",
+    "unchecked/tsconfig.json":
+      '{"compilerOptions":{"checkJs":true,"allowJs":false},"files":["main.js"]}',
+    "unchecked/main.js": "export {};",
+    "broken/tsconfig.json":
+      '{"extends":"./missing.json","compilerOptions":{"checkJs":true}}',
+    "broken/main.js": "export {};",
+  });
+  t.after(() => fixture.cleanup());
+  const { diagnostics } = await runRule({ fixture, rule: requireTsCheckRule });
+  assert.deepEqual(
+    diagnostics.map(({ path }) => path),
+    [
+      "broken/main.js",
+      "src/disabled.cjs",
+      "src/excluded/index.js",
+      "unchecked/main.js",
+      "web/other.js",
+    ],
+  );
+});
+
+test("a staged checkJs config change rechecks untouched JS with index options", async (t) => {
+  const fixture = await createFixture({
+    "tsconfig.json": '{"compilerOptions":{"checkJs":true}}',
+    "script.js": "export {};",
+  });
+  t.after(() => fixture.cleanup());
+  const exec = promisify(execFile);
+  const git = (...args: string[]) => exec("git", args, { cwd: fixture.root });
+  await git("init", "--quiet");
+  await git("add", ".");
+  await git(
+    "-c",
+    "user.name=QG",
+    "-c",
+    "user.email=qg@example.test",
+    "commit",
+    "--no-verify",
+    "-qm",
+    "Fixture",
+  );
+  await fixture.write(
+    "tsconfig.json",
+    '{"compilerOptions":{"allowJs":true,"checkJs":false}}',
+  );
+  await git("add", "tsconfig.json");
+  await fixture.write("tsconfig.json", '{"compilerOptions":{"checkJs":true}}');
+  const { diagnostics } = await runRule({
+    fixture,
+    rule: requireTsCheckRule,
+    staged: true,
+  });
+  assert.deepEqual(
+    diagnostics.map(({ path }) => path),
+    ["script.js"],
+  );
+});

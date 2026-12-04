@@ -218,6 +218,58 @@ test("a staged patch edit invalidates the lockfile despite an unstaged correctio
   });
 });
 
+test("nested workspaces retain relative inputs and changed scans select the owning workspace", async (t) => {
+  const fixture = await createPnpmFixture({
+    "frontend/pnpm-workspace.yaml": 'packages: ["packages/*"]\n',
+    "frontend/pnpm-lock.yaml": "lockfileVersion: '10.0'\n",
+    "frontend/packages/ui/package.json": '{"name":"ui"}\n',
+    "frontend/package-lock.json": "{}\n",
+    "config/shared.json": "{}\n",
+    "dist/ignored/pnpm-workspace.yaml": "{}\n",
+    "dist/ignored/package-lock.json": "{}\n",
+  });
+  t.after(() => fixture.cleanup());
+  const changed = await runRule({
+    fixture,
+    rule: pnpmLockfileIsCurrentRule,
+    mode: "changed",
+    changes: [
+      { status: "modified", path: "frontend/packages/ui/package.json" },
+    ],
+    process: {
+      async exec({ cwd }) {
+        assert.equal(
+          await readFile(join(cwd, "packages/ui/package.json"), "utf8"),
+          '{"name":"ui"}\n',
+        );
+        assert.equal(
+          await readFile(join(cwd, "../config/shared.json"), "utf8"),
+          "{}\n",
+        );
+        await writeFile(join(cwd, "pnpm-lock.yaml"), "changed\n");
+        return { exitCode: 0, stdout: "", stderr: "" };
+      },
+    },
+  });
+  assert.deepEqual(
+    changed.diagnostics.map(({ path }) => path),
+    ["frontend/pnpm-lock.yaml"],
+  );
+  assert.equal(
+    await fixture.read("frontend/pnpm-lock.yaml"),
+    "lockfileVersion: '10.0'\n",
+  );
+  const competing = await runRule({
+    fixture,
+    rule: noNpmLockWithPnpmRule,
+    mode: "full",
+  });
+  assert.deepEqual(
+    competing.diagnostics.map(({ path }) => path),
+    ["frontend/package-lock.json"],
+  );
+});
+
 const noOpProcess: ProcessProvider = {
   async exec() {
     return { exitCode: 0, stdout: "", stderr: "" };
