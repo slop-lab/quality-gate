@@ -11,7 +11,7 @@
       "path": "../core"
     },
     {
-      "path": "../rule-testing"
+      "path": "../rule-test-utils"
     }
   ],
   "include": ["src/**/*.ts"]

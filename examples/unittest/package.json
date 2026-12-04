@@ -6,6 +6,6 @@
   },
   "devDependencies": {
     "@slop-lab/qg": "0.1.2",
-    "@slop-lab/qg-check-unittest": "0.1.2"
+    "@slop-lab/qg-test-adapter-unittest": "0.1.2"
   }
 }

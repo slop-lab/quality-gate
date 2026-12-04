@@ -1,9 +1,9 @@
-# @slop-lab/qg-check-cargo
+# @slop-lab/qg-test-adapter-cargo
 
 Runs `cargo test` using Cargo on your PATH. Set `args` for extra Cargo flags.
 
 ```sh
-npm install --save-dev @slop-lab/qg-check-cargo
+npm install --save-dev @slop-lab/qg-test-adapter-cargo
 ```
 
 ```yaml

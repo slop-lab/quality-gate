@@ -31,7 +31,7 @@ async function loadAdapter(
   cwd: string,
   type: TestCheck["type"],
 ): Promise<CheckAdapter> {
-  const packageName = `@slop-lab/qg-check-${type}`;
+  const packageName = `@slop-lab/qg-test-adapter-${type}`;
   const require = createRequire(resolve(cwd, "package.json"));
   let entry: string;
   try {

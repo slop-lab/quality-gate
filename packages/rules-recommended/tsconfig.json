@@ -16,7 +16,7 @@
       "path": "../rules-js"
     },
     {
-      "path": "../rule-testing"
+      "path": "../rule-test-utils"
     },
     {
       "path": "../rules-biome"

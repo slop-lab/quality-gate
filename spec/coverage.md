@@ -10,15 +10,15 @@ Paths in this table are relative to `packages/`. `Trivial` means a forwarding ba
 
 | Path | Block IDs or disposition |
 | --- | --- |
-| `check-cargo/src/index.ts` | `checks-cargo`, `checks-cargo-target-discovery` |
-| `check-jest/src/index.ts` | `checks-jest`, `node-package-binary` |
-| `check-node-test/src/index.ts` | `checks-node-test`, `checks-node-cache`, `workspace-build-exports` |
-| `check-node-test/src/node-test-reporter.ts` | `checks-node-reporter` |
-| `check-node-test/src/node-test.ts` | `checks-node-file-selection`, `checks-node-cache-fingerprint`, `check-cache-input-validation` |
-| `check-runner/src/checks.ts` | `checks-configured-execution`, `checks-adapter-resolution`, `checks-default-invocation`, `checks-failure-metadata`, `checks-node-cache-publication`, `checks-artifact-scope`; Q21 |
-| `check-runner/src/index.ts` | Trivial: re-exports the check runner API |
-| `check-unittest/src/index.ts` | `checks-unittest`, `unittest-defaults` |
-| `check-vitest/src/index.ts` | `checks-vitest`, `node-package-binary` |
+| `test-adapter-cargo/src/index.ts` | `checks-cargo`, `checks-cargo-target-discovery` |
+| `test-adapter-jest/src/index.ts` | `checks-jest`, `node-package-binary` |
+| `test-adapter-node-test/src/index.ts` | `checks-node-test`, `checks-node-cache`, `workspace-build-exports` |
+| `test-adapter-node-test/src/node-test-reporter.ts` | `checks-node-reporter` |
+| `test-adapter-node-test/src/node-test.ts` | `checks-node-file-selection`, `checks-node-cache-fingerprint`, `check-cache-input-validation` |
+| `run-checks/src/checks.ts` | `checks-configured-execution`, `checks-adapter-resolution`, `checks-default-invocation`, `checks-failure-metadata`, `checks-node-cache-publication`, `checks-artifact-scope`; Q21 |
+| `run-checks/src/index.ts` | Trivial: re-exports the check runner API |
+| `test-adapter-unittest/src/index.ts` | `checks-unittest`, `unittest-defaults` |
+| `test-adapter-vitest/src/index.ts` | `checks-vitest`, `node-package-binary` |
 | `cli/src/check-config.ts` | `config-check-shapes`, `checks-command-arguments`, `checks-type-fields`, `check-cache-input-validation`; Q21 |
 | `cli/src/config-values.ts` | `config-root-and-nested`, `config-check-shapes`, `checks-type-fields` |
 | `cli/src/config.ts` | `config-root-and-nested`, `config-root-priority`, `config-nested-order`, `config-path-overrides`, `config-presets`, `config-custom-modules`, `data-generated-artifacts`; Q9 |
@@ -42,8 +42,8 @@ Paths in this table are relative to `packages/`. `Trivial` means a forwarding ba
 | `core/src/runner.ts` | `api-quality-gate-runner`, `runner-provider-defaults`, `runner-execution-order`, `runner-presence-gate`, `api-diagnostics`, `diagnostic-advice-only`, `execution-suppression`, `scan-mode-precedence`, `generated-contribution-order` |
 | `core/src/suppression.ts` | `execution-suppression`, `suppression-range-pairing`, `suppression-diagnostic-offset`, `docs-suppression-reasons` |
 | `core/src/types.ts` | `api-quality-gate-runner`, `api-rule-provider`, `api-process`, `api-diagnostics`, `diagnostic-advice-only`, `checks-type-fields`, `git-change-status` |
-| `rule-testing/src/fixtures.ts` | `api-rule-fixtures`, `fixture-run-input-selection`, `fixture-option-layering`, `fixture-cleanup`, `api-diagnostic-assertions` |
-| `rule-testing/src/index.ts` | Trivial: re-exports the fixture API |
+| `rule-test-utils/src/fixtures.ts` | `api-rule-fixtures`, `fixture-run-input-selection`, `fixture-option-layering`, `fixture-cleanup`, `api-diagnostic-assertions` |
+| `rule-test-utils/src/index.ts` | Trivial: re-exports the fixture API |
 | `rules-biome/src/index.ts` | `tools-biome`, `tools-read-only`, `biome-result-protocol`, `stdin-argument-policy` |
 | `rules-cspell/src/index.ts` | `tools-cspell`, `cspell-binary-selection`, `cspell-cache-refresh`, `cspell-issue-output` |
 | `rules-eslint/src/index.ts` | `tools-eslint`, `tools-read-only`, `eslint-exit-threshold`, `stdin-argument-policy` |
@@ -76,7 +76,7 @@ Paths in this table are relative to `packages/`. `Trivial` means a forwarding ba
 | `rules-js/src/require-ts-check.ts` | `js-type-check-directive` |
 | `rules-prettier/src/index.ts` | `tools-prettier`, `tools-read-only`, `prettier-result-protocol`, `stdin-argument-policy` |
 | `rules-recommended/src/index.ts` | `config-presets` |
-| `stdin-adapter/src/index.ts` | `api-stdin-rule`, `tools-read-only`, `stdin-invocation-resolution`, `stdin-file-selection`, `stdin-result-cache`, `stdin-argument-policy` |
+| `rule-adapter-stdin/src/index.ts` | `api-stdin-rule`, `tools-read-only`, `stdin-invocation-resolution`, `stdin-file-selection`, `stdin-result-cache`, `stdin-argument-policy` |
 
 ## Repository execution and public surfaces
 
@@ -114,9 +114,9 @@ All published packages expose their root entry and `./package.json`. Package gro
 | Core generated registry, suppression comments, cache store, keys and JSON values | `data-default-artifact-patterns`, `artifact-definition-conflicts`, `artifact-exclusion-precedence`, `execution-suppression`, `suppression-range-pairing`, `data-rule-cache`, `cache-key-digest`, `cache-write-serialization` |
 | `rules-files` arrays, directory document parser and renderer, file reference API | `api-file-rule-bundles`, `directory-document-sections`, `directory-document-render`, `directory-entry-matching`, `reference-plugin-execution`, `reference-cache-validation` |
 | `rules-js`, `rules-git`, `rules-recommended` | `api-js-rule-bundles`, `config-presets`, individual JS and Git policy blocks |
-| `rules-biome`, `rules-prettier`, `rules-eslint`, `rules-cspell`, `stdin-adapter` | `tools-biome`, `tools-prettier`, `tools-eslint`, `tools-cspell`, `api-stdin-rule`, `stdin-invocation-resolution`, `stdin-file-selection`, `stdin-result-cache` |
-| `check-runner` and typed check adapters, including Node `./node-test-reporter` | `checks-configured-execution`, `checks-artifact-scope`, `checks-node-file-selection`, `checks-node-reporter`, `checks-node-cache-fingerprint`, `unittest-defaults`, `checks-jest`, `checks-vitest`, `checks-cargo` |
-| `rule-testing` fixture creation and cleanup, `runRule`, `assertDiagnostic` | `api-rule-fixtures`, `fixture-cleanup`, `fixture-run-input-selection`, `fixture-option-layering`, `api-diagnostic-assertions` |
+| `rules-biome`, `rules-prettier`, `rules-eslint`, `rules-cspell`, `rule-adapter-stdin` | `tools-biome`, `tools-prettier`, `tools-eslint`, `tools-cspell`, `api-stdin-rule`, `stdin-invocation-resolution`, `stdin-file-selection`, `stdin-result-cache` |
+| `run-checks` and typed check adapters, including Node `./node-test-reporter` | `checks-configured-execution`, `checks-artifact-scope`, `checks-node-file-selection`, `checks-node-reporter`, `checks-node-cache-fingerprint`, `unittest-defaults`, `checks-jest`, `checks-vitest`, `checks-cargo` |
+| `rule-test-utils` fixture creation and cleanup, `runRule`, `assertDiagnostic` | `api-rule-fixtures`, `fixture-cleanup`, `fixture-run-input-selection`, `fixture-option-layering`, `api-diagnostic-assertions` |
 
 ## Test and example sources
 
@@ -124,11 +124,11 @@ Test and example sources are listed separately from production modules. They exe
 
 | Directory relative to root | File names and role |
 | --- | --- |
-| `packages/check-node-test/src` | `node-test.test.ts` (`checks-node-test`) |
-| `packages/check-runner/src` | `checks.test.ts` (checks and Cargo output discovery) |
+| `packages/test-adapter-node-test/src` | `node-test.test.ts` (`checks-node-test`) |
+| `packages/run-checks/src` | `checks.test.ts` (checks and Cargo output discovery) |
 | `packages/cli/src` | `config.test.ts`, `cspell.test.ts`, `custom-rules.test.ts`, `daemon.test.ts`, `hooks.test.ts`, `rule-sets.test.ts` (CLI, config, hooks, daemon, and presets) |
 | `packages/core/src` | `artifacts.test.ts`, `cache.test.ts`, `changes.test.ts`, `config.test.ts`, `discovery.test.ts`, `git.test.ts`, `plugins.test.ts`, `process.test.ts`, `rule-provider.test.ts`, `runner.test.ts`, `suppression.test.ts` (core execution and storage) |
-| `packages/rule-testing/src` | `fixtures.test.ts` (fixture and diagnostic helpers) |
+| `packages/rule-test-utils/src` | `fixtures.test.ts` (fixture and diagnostic helpers) |
 | `packages/rules-biome/src` | `index.test.ts` (`tools-biome`) |
 | `packages/rules-cspell/src` | `cspell.test.ts` (`tools-cspell`) |
 | `packages/rules-eslint/src` | `index.test.ts` (`tools-eslint`) |
@@ -138,7 +138,7 @@ Test and example sources are listed separately from production modules. They exe
 | `packages/rules-js/test/fixtures/pnpm-with-npm-lock` | `package-lock.json`, `package.json`, `packages/app/package.json`, `pnpm-workspace.yaml` (synthetic workspace inputs for `js-competing-lockfile`) |
 | `packages/rules-prettier/src` | `index.test.ts` (`tools-prettier`, `tools-read-only`) |
 | `packages/rules-recommended/src` | `artifacts.test.ts`, `index.test.ts` (recommended selection and artifacts) |
-| `packages/stdin-adapter/src` | `index.test.ts` (`api-stdin-rule`) |
+| `packages/rule-adapter-stdin/src` | `index.test.ts` (`api-stdin-rule`) |
 | `scripts` | `examples.test.mjs`, `qg-rules.test.mjs`, `workspace-packages.test.mjs` (example integrations, package metadata, build cleanup) |
 | `examples/cargo` | `src/lib.rs`, `Cargo.toml`, `package.json` (sample arithmetic and Cargo release-independent test invocation) |
 | `examples/directory-md` | `show.mjs`, `DIRECTORY.md` (sample file and inventory data) |

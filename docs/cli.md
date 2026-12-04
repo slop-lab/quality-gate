@@ -118,14 +118,14 @@ require their corresponding package.
 
 | Type | Project dependency | Options |
 | --- | --- | --- |
-| `node-test` | `@slop-lab/qg-check-node-test` | Required `files` paths or globs; optional `cacheInputs` for incremental checks. |
-| `unittest` | `@slop-lab/qg-check-unittest` | Optional `python`, `startDirectory`, `pattern`, and `topLevelDirectory`. |
-| `jest` | `@slop-lab/qg-check-jest` | Uses the installed `jest` package in CI mode. Optional `args` are Jest flags. |
-| `vitest` | `@slop-lab/qg-check-vitest` | Runs the installed `vitest` package once. Optional `args` follow `run`. |
-| `cargo` | `@slop-lab/qg-check-cargo` | Runs `cargo test` with Cargo from `PATH`. Optional `args` follow `test`. |
+| `node-test` | `@slop-lab/qg-test-adapter-node-test` | Required `files` paths or globs; optional `cacheInputs` for incremental checks. |
+| `unittest` | `@slop-lab/qg-test-adapter-unittest` | Optional `python`, `startDirectory`, `pattern`, and `topLevelDirectory`. |
+| `jest` | `@slop-lab/qg-test-adapter-jest` | Uses the installed `jest` package in CI mode. Optional `args` are Jest flags. |
+| `vitest` | `@slop-lab/qg-test-adapter-vitest` | Runs the installed `vitest` package once. Optional `args` follow `run`. |
+| `cargo` | `@slop-lab/qg-test-adapter-cargo` | Runs `cargo test` with Cargo from `PATH`. Optional `args` follow `test`. |
 
 See the [checks API](checks-api.md) for defaults and the Node reporter, and the
-[Cargo adapter](../packages/check-cargo/README.md) for build artifacts.
+[Cargo adapter](../packages/test-adapter-cargo/README.md) for build artifacts.
 Successful checks produce one final `PASS`. Failures include tool output.
 
 All checks support `timeoutMs` (default 120000) and `message` (default a failure

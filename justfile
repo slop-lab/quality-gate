@@ -15,10 +15,10 @@ build:
   @node scripts/run-task.mjs build
 
 test: build
-  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs packages/*/dist/**/*.test.js scripts/*.test.mjs
+  @node --test --test-reporter=./packages/test-adapter-node-test/dist/node-test-reporter.mjs packages/*/dist/**/*.test.js scripts/*.test.mjs
 
 test-examples: build
-  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs scripts/examples*.test.mjs
+  @node --test --test-reporter=./packages/test-adapter-node-test/dist/node-test-reporter.mjs scripts/examples*.test.mjs
 
 format:
   @node scripts/run-task.mjs format
@@ -42,10 +42,10 @@ _biome:
 _lint-content:
   @pnpm run lint-content
 _package-tests:
-  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs packages/*/dist/**/*.test.js
+  @node --test --test-reporter=./packages/test-adapter-node-test/dist/node-test-reporter.mjs packages/*/dist/**/*.test.js
 
 _script-tests:
-  @node --test --test-reporter=./packages/check-node-test/dist/node-test-reporter.mjs scripts/*.test.mjs
+  @node --test --test-reporter=./packages/test-adapter-node-test/dist/node-test-reporter.mjs scripts/*.test.mjs
 
 _pack:
   @node scripts/run-task.mjs pack

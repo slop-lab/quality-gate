@@ -28,7 +28,7 @@ async function testProject(t: TestContext, ...types: string[]) {
   const scope = join(root, "node_modules", "@slop-lab");
   await mkdir(scope, { recursive: true });
   for (const type of types) {
-    const name = `qg-check-${type}`;
+    const name = `qg-test-adapter-${type}`;
     const manifest = createRequire(import.meta.url).resolve(
       `@slop-lab/${name}/package.json`,
     );
@@ -382,7 +382,7 @@ test("Jest and Cargo load their adapters from the check project only when select
   assert.equal(diagnostics[0]?.ruleId, "checks/python");
   assert.match(
     diagnostics[0]?.message ?? "",
-    /requires @slop-lab\/qg-check-unittest/,
+    /requires @slop-lab\/qg-test-adapter-unittest/,
   );
 
   await rm(jest, { recursive: true });
@@ -394,11 +394,12 @@ test("Vitest resolves the adapter and executable from the check working director
   const root = await testProject(t);
   const cwd = join(root, "web app");
   const scope = join(cwd, "node_modules", "@slop-lab");
+  const name = "qg-test-adapter-vitest";
   const manifest = createRequire(import.meta.url).resolve(
-    "@slop-lab/qg-check-vitest/package.json",
+    `@slop-lab/${name}/package.json`,
   );
   await mkdir(scope, { recursive: true });
-  await symlink(dirname(manifest), join(scope, "qg-check-vitest"), "junction");
+  await symlink(dirname(manifest), join(scope, name), "junction");
   const packagePath = join(cwd, "node_modules", "vitest");
   await mkdir(packagePath);
   await writeFile(

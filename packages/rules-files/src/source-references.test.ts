@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { test } from "node:test";
 import { JsonFileRuleCacheStore } from "@slop-lab/qg-core";
-import { createFixture, runRule } from "@slop-lab/qg-rule-testing";
+import { createFixture, runRule } from "@slop-lab/qg-rule-test-utils";
 import {
   createValidFileReferenceRule,
   type FileReferencePlugin,

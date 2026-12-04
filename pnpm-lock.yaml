@@ -17,30 +17,12 @@ importers:
       '@biomejs/biome':
         specifier: 2.5.15
         version: 2.5.15
-      '@slop-lab/qg-check-cargo':
-        specifier: 0.1.2
-        version: link:packages/check-cargo
-      '@slop-lab/qg-check-jest':
-        specifier: 0.1.2
-        version: link:packages/check-jest
-      '@slop-lab/qg-check-node-test':
-        specifier: 0.1.2
-        version: link:packages/check-node-test
-      '@slop-lab/qg-check-runner':
-        specifier: 0.1.2
-        version: link:packages/check-runner
-      '@slop-lab/qg-check-unittest':
-        specifier: 0.1.2
-        version: link:packages/check-unittest
-      '@slop-lab/qg-check-vitest':
-        specifier: 0.1.2
-        version: link:packages/check-vitest
       '@slop-lab/qg-core':
         specifier: 0.1.2
         version: link:packages/core
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:packages/rule-testing
+        version: link:packages/rule-test-utils
       '@slop-lab/qg-rules-akb':
         specifier: 0.1.2
         version: link:packages/rules-akb
@@ -59,6 +41,24 @@ importers:
       '@slop-lab/qg-rules-prettier':
         specifier: 0.1.2
         version: link:packages/rules-prettier
+      '@slop-lab/qg-run-checks':
+        specifier: 0.1.2
+        version: link:packages/run-checks
+      '@slop-lab/qg-test-adapter-cargo':
+        specifier: 0.1.2
+        version: link:packages/test-adapter-cargo
+      '@slop-lab/qg-test-adapter-jest':
+        specifier: 0.1.2
+        version: link:packages/test-adapter-jest
+      '@slop-lab/qg-test-adapter-node-test':
+        specifier: 0.1.2
+        version: link:packages/test-adapter-node-test
+      '@slop-lab/qg-test-adapter-unittest':
+        specifier: 0.1.2
+        version: link:packages/test-adapter-unittest
+      '@slop-lab/qg-test-adapter-vitest':
+        specifier: 0.1.2
+        version: link:packages/test-adapter-vitest
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.2
@@ -77,18 +77,18 @@ importers:
       '@slop-lab/qg':
         specifier: 0.1.2
         version: link:../../packages/cli
-      '@slop-lab/qg-check-cargo':
+      '@slop-lab/qg-test-adapter-cargo':
         specifier: 0.1.2
-        version: link:../../packages/check-cargo
+        version: link:../../packages/test-adapter-cargo
 
   examples/jest:
     devDependencies:
       '@slop-lab/qg':
         specifier: 0.1.2
         version: link:../../packages/cli
-      '@slop-lab/qg-check-jest':
+      '@slop-lab/qg-test-adapter-jest':
         specifier: 0.1.2
-        version: link:../../packages/check-jest
+        version: link:../../packages/test-adapter-jest
       jest:
         specifier: 30.5.2
         version: 30.5.2(@types/node@24.13.2)
@@ -110,85 +110,59 @@ importers:
       '@slop-lab/qg':
         specifier: 0.1.2
         version: link:../../packages/cli
-      '@slop-lab/qg-check-node-test':
+      '@slop-lab/qg-test-adapter-node-test':
         specifier: 0.1.2
-        version: link:../../packages/check-node-test
+        version: link:../../packages/test-adapter-node-test
 
   examples/unittest:
     devDependencies:
       '@slop-lab/qg':
         specifier: 0.1.2
         version: link:../../packages/cli
-      '@slop-lab/qg-check-unittest':
+      '@slop-lab/qg-test-adapter-unittest':
         specifier: 0.1.2
-        version: link:../../packages/check-unittest
+        version: link:../../packages/test-adapter-unittest
 
   examples/vitest:
     devDependencies:
       '@slop-lab/qg':
         specifier: 0.1.2
         version: link:../../packages/cli
-      '@slop-lab/qg-check-vitest':
+      '@slop-lab/qg-test-adapter-vitest':
         specifier: 0.1.2
-        version: link:../../packages/check-vitest
+        version: link:../../packages/test-adapter-vitest
       vitest:
         specifier: 5.0.4
         version: 5.0.4(@types/node@24.13.2)(vite@8.3.8(@types/node@24.13.2)(yaml@2.9.1))
 
-  packages/check-cargo:
-    dependencies:
-      '@slop-lab/qg-core':
-        specifier: 0.1.2
-        version: link:../core
-
-  packages/check-jest:
-    dependencies:
-      '@slop-lab/qg-core':
-        specifier: 0.1.2
-        version: link:../core
-
-  packages/check-node-test:
-    dependencies:
-      '@slop-lab/qg-core':
-        specifier: 0.1.2
-        version: link:../core
-
-  packages/check-runner:
-    dependencies:
-      '@slop-lab/qg-core':
-        specifier: 0.1.2
-        version: link:../core
-
-  packages/check-unittest:
-    dependencies:
-      '@slop-lab/qg-core':
-        specifier: 0.1.2
-        version: link:../core
-
-  packages/check-vitest:
-    dependencies:
-      '@slop-lab/qg-core':
-        specifier: 0.1.2
-        version: link:../core
-
   packages/cli:
     dependencies:
-      '@slop-lab/qg-check-runner':
-        specifier: 0.1.2
-        version: link:../check-runner
       '@slop-lab/qg-core':
         specifier: 0.1.2
         version: link:../core
       '@slop-lab/qg-rules-recommended':
         specifier: 0.1.2
         version: link:../rules-recommended
+      '@slop-lab/qg-run-checks':
+        specifier: 0.1.2
+        version: link:../run-checks
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
 
   packages/core: {}
 
-  packages/rule-testing:
+  packages/rule-adapter-stdin:
+    dependencies:
+      '@slop-lab/qg-core':
+        specifier: 0.1.2
+        version: link:../core
+    devDependencies:
+      '@slop-lab/qg-rule-test-utils':
+        specifier: 0.1.2
+        version: link:../rule-test-utils
+
+  packages/rule-test-utils:
     dependencies:
       '@slop-lab/qg-core':
         specifier: 0.1.2
@@ -209,9 +183,9 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
       '@types/mdast':
         specifier: 4.0.4
         version: 4.0.4
@@ -221,13 +195,13 @@ importers:
       '@slop-lab/qg-core':
         specifier: 0.1.2
         version: link:../core
-      '@slop-lab/qg-stdin-adapter':
+      '@slop-lab/qg-rule-adapter-stdin':
         specifier: 0.1.2
-        version: link:../stdin-adapter
+        version: link:../rule-adapter-stdin
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
 
   packages/rules-cspell:
     dependencies:
@@ -238,22 +212,22 @@ importers:
         specifier: ^10.4.0
         version: 10.4.0
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
 
   packages/rules-eslint:
     dependencies:
       '@slop-lab/qg-core':
         specifier: 0.1.2
         version: link:../core
-      '@slop-lab/qg-stdin-adapter':
+      '@slop-lab/qg-rule-adapter-stdin':
         specifier: 0.1.2
-        version: link:../stdin-adapter
+        version: link:../rule-adapter-stdin
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
 
   packages/rules-files:
     dependencies:
@@ -273,9 +247,9 @@ importers:
         specifier: ^8.3.0
         version: 8.3.0
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
 
   packages/rules-git:
     dependencies:
@@ -283,9 +257,9 @@ importers:
         specifier: 0.1.2
         version: link:../core
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
 
   packages/rules-js:
     dependencies:
@@ -299,22 +273,22 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
 
   packages/rules-prettier:
     dependencies:
       '@slop-lab/qg-core':
         specifier: 0.1.2
         version: link:../core
-      '@slop-lab/qg-stdin-adapter':
+      '@slop-lab/qg-rule-adapter-stdin':
         specifier: 0.1.2
-        version: link:../stdin-adapter
+        version: link:../rule-adapter-stdin
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
 
   packages/rules-recommended:
     dependencies:
@@ -328,9 +302,9 @@ importers:
         specifier: 0.1.2
         version: link:../rules-git
     devDependencies:
-      '@slop-lab/qg-rule-testing':
+      '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../rule-test-utils
       '@slop-lab/qg-rules-biome':
         specifier: 0.1.2
         version: link:../rules-biome
@@ -344,15 +318,41 @@ importers:
         specifier: 0.1.2
         version: link:../rules-prettier
 
-  packages/stdin-adapter:
+  packages/run-checks:
     dependencies:
       '@slop-lab/qg-core':
         specifier: 0.1.2
         version: link:../core
-    devDependencies:
-      '@slop-lab/qg-rule-testing':
+
+  packages/test-adapter-cargo:
+    dependencies:
+      '@slop-lab/qg-core':
         specifier: 0.1.2
-        version: link:../rule-testing
+        version: link:../core
+
+  packages/test-adapter-jest:
+    dependencies:
+      '@slop-lab/qg-core':
+        specifier: 0.1.2
+        version: link:../core
+
+  packages/test-adapter-node-test:
+    dependencies:
+      '@slop-lab/qg-core':
+        specifier: 0.1.2
+        version: link:../core
+
+  packages/test-adapter-unittest:
+    dependencies:
+      '@slop-lab/qg-core':
+        specifier: 0.1.2
+        version: link:../core
+
+  packages/test-adapter-vitest:
+    dependencies:
+      '@slop-lab/qg-core':
+        specifier: 0.1.2
+        version: link:../core
 
 packages:
 

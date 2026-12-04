@@ -6,7 +6,7 @@
   },
   "devDependencies": {
     "@slop-lab/qg": "0.1.2",
-    "@slop-lab/qg-check-jest": "0.1.2",
+    "@slop-lab/qg-test-adapter-jest": "0.1.2",
     "jest": "30.5.2"
   }
 }

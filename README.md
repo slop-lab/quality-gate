@@ -23,11 +23,11 @@ The implementation is TypeScript. The runtime includes:
 - [`@slop-lab/qg-rules-akb`](packages/rules-akb/README.md): opt-in AKB specification and review inventory checks.
 - `@slop-lab/qg-rules-js`: JS/TS source directives, test fixtures, package manifests and pnpm integrity.
 - `@slop-lab/qg-rules-cspell`: optional spelling checks with project dictionaries.
-- `@slop-lab/qg-rules-biome`, `@slop-lab/qg-rules-prettier`, `@slop-lab/qg-rules-eslint`: independent adapters for each tool.
-- `@slop-lab/qg-stdin-adapter`: factory for snapshot stdin command rules, without a tool registry.
-- `@slop-lab/qg-check-runner`: command execution and project-local test adapter loading.
-- `@slop-lab/qg-check-node-test`, `@slop-lab/qg-check-unittest`, `@slop-lab/qg-check-jest`, `@slop-lab/qg-check-vitest`, and `@slop-lab/qg-check-cargo`: independently installed test adapters.
-- `@slop-lab/qg-rule-testing`: fixtures, rule execution, and assertions for custom rule tests.
+- `@slop-lab/qg-rules-biome`, `@slop-lab/qg-rules-prettier`, `@slop-lab/qg-rules-eslint`: per-file rules for external formatters and linters.
+- `@slop-lab/qg-rule-adapter-stdin`: factory for snapshot stdin command rules, without a tool registry.
+- `@slop-lab/qg-run-checks`: command execution and project-local test adapter loading.
+- `@slop-lab/qg-test-adapter-*`: independently installed adapters for Node.js, Python unittest, Jest, Vitest, and Cargo.
+- `@slop-lab/qg-rule-test-utils`: fixtures, rule execution, and assertions for custom rule tests.
 - `@slop-lab/qg-rules-recommended`: the language-independent default Git and file rule set.
 - `@slop-lab/qg`: the `qg` CLI for `check`, `run-hook`, `hooks install`, `rules`, `daemon`, and `cache clear --rule`.
 

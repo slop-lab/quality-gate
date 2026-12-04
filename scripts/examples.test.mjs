@@ -5,7 +5,7 @@ import { readFile, symlink } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { createFixture } from "@slop-lab/qg-rule-testing";
+import { createFixture } from "@slop-lab/qg-rule-test-utils";
 
 const exec = promisify(execFile);
 const cli = fileURLToPath(

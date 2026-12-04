@@ -16,7 +16,7 @@ export default defineConfig(
       name: pkg.name,
       cwd,
       entry:
-        pkg.name === "@slop-lab/qg-check-node-test"
+        pkg.name === "@slop-lab/qg-test-adapter-node-test"
           ? ["src/index.ts", "src/node-test-reporter.ts"]
           : ["src/index.ts"],
       format: "esm",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import { test } from "node:test";
-import { createFixture } from "@slop-lab/qg-rule-testing";
+import { createFixture } from "@slop-lab/qg-rule-test-utils";
 import {
   cleanWorkspaceBuildOutputs,
   findWorkspacePackages,

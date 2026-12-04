@@ -719,13 +719,13 @@ test('suite', () => {
 
 async function linkNodeTestAdapter(root: string): Promise<void> {
   const manifest = createRequire(import.meta.url).resolve(
-    "@slop-lab/qg-check-node-test/package.json",
+    "@slop-lab/qg-test-adapter-node-test/package.json",
   );
   const scope = join(root, "node_modules", "@slop-lab");
   await mkdir(scope, { recursive: true });
   await symlink(
     dirname(manifest),
-    join(scope, "qg-check-node-test"),
+    join(scope, "qg-test-adapter-node-test"),
     "junction",
   );
 }

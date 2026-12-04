@@ -4,7 +4,7 @@ import { rm } from "node:fs/promises";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import { runQualityGate } from "@slop-lab/qg-core";
-import { createFixture } from "@slop-lab/qg-rule-testing";
+import { createFixture } from "@slop-lab/qg-rule-test-utils";
 import { parseDirectoryMd } from "./directory-md.js";
 import { directoryMdPolicyRule as rule } from "./directory-md-policy.js";
 

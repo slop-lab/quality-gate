@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { cwd, exit } from "node:process";
 import { fileURLToPath } from "node:url";
-import { collectCheckArtifacts, runChecks } from "@slop-lab/qg-check-runner";
 import {
   type Diagnostic,
   type GeneratedArtifactDefinition,
@@ -13,6 +12,7 @@ import {
   runQualityGate,
   type ScanMode,
 } from "@slop-lab/qg-core";
+import { collectCheckArtifacts, runChecks } from "@slop-lab/qg-run-checks";
 import { loadConfig } from "./config.js";
 import { daemonDirectory, requestDaemon, startDaemon } from "./daemon.js";
 import { inspectPreCommitHook, installHooks } from "./hooks.js";

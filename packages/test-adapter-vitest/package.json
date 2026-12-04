@@ -1,5 +1,5 @@
 {
-  "name": "@slop-lab/qg-check-jest",
+  "name": "@slop-lab/qg-test-adapter-vitest",
   "version": "0.1.2",
   "type": "module",
   "dependencies": {
@@ -12,7 +12,7 @@
     "dist/*.d.mts.map"
   ],
   "scripts": {
-    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-check-jest",
+    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-test-adapter-vitest",
     "prepack": "npm run build"
   },
   "publishConfig": {
@@ -21,9 +21,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/slop-lab/quality-gate.git",
-    "directory": "packages/check-jest"
+    "directory": "packages/test-adapter-vitest"
   },
-  "description": "Jest test check for QG",
+  "description": "Vitest test check for QG",
   "engines": {
     "node": ">=24.0.0"
   },

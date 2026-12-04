@@ -68,7 +68,7 @@ Archive file modes are fixed: executables are `0755`, other files are `0644`.
 
 `plan.json` lists all 19 archives and exact pins in runtime dependency order.
 The six packages in the `setup-c` CLI closure are `@slop-lab/qg`,
-`@slop-lab/qg-core`, `@slop-lab/qg-check-runner`, `@slop-lab/qg-rules-files`,
+`@slop-lab/qg-core`, `@slop-lab/qg-run-checks`, `@slop-lab/qg-rules-files`,
 `@slop-lab/qg-rules-git`, and `@slop-lab/qg-rules-recommended`. All 19 packages
 use the same base version for the current release; the prerelease plan adds
 the source SHA suffix.
@@ -325,7 +325,7 @@ permissions or reserve a version.
 Before publishing, install the packed CLI and its unpublished runtime
 dependencies in a temporary npm project outside this checkout. Pack QG, core,
 the check runner, and the Git, file, and recommended rule packages. Verify
-`npm ls @slop-lab/qg-check-runner` reports the release version under QG and run
+`npm ls @slop-lab/qg-run-checks` reports the release version under QG and run
 `npx --no-install qg --help` there. Repeat the installation check below after
 the registry release.
 
@@ -379,18 +379,18 @@ The default dist-tag is `latest`. Preview the publish operations with:
 mise exec -- node scripts/publish-release.mjs --dry-run
 ```
 
-After the full release propagates, verify the CLI's version, dist-tag, and
-runtime dependencies:
+After the full release propagates, set `version` to the exact published release
+version and verify the CLI's version, dist-tag, and runtime dependencies:
 
 ```sh
-mise exec -- npm view @slop-lab/qg@0.1.2 version dependencies engines license --json --registry=https://registry.npmjs.org/
+mise exec -- npm view "@slop-lab/qg@$version" version dependencies engines license --json --registry=https://registry.npmjs.org/
 mise exec -- npm view @slop-lab/qg dist-tags --json --registry=https://registry.npmjs.org/
 ```
 
 ## Verify installation outside the workspace
 
 Use Node.js 24 or later in a fresh directory outside this repository. These
-examples use a POSIX shell; create the equivalent files on other shells.
+examples use a POSIX shell and the same `version` set for the published release.
 
 ```sh
 mkdir qg-release-smoke
@@ -399,8 +399,8 @@ npm init -y
 git init
 printf '# Smoke\n' > README.md
 printf '* text=auto eol=lf\n' > .gitattributes
-npm install --save-dev @slop-lab/qg@0.1.2 --registry=https://registry.npmjs.org/
-npm ls @slop-lab/qg-check-runner
+npm install --save-dev "@slop-lab/qg@$version" --registry=https://registry.npmjs.org/
+npm ls @slop-lab/qg-run-checks
 npx qg --help
 npx qg hooks install
 npx qg rules --format json
@@ -416,7 +416,7 @@ installed as CLI runtime dependencies.
 Verify optional presets separately:
 
 ```sh
-npm install --save-dev @slop-lab/qg-rules-js@0.1.2 --registry=https://registry.npmjs.org/
+npm install --save-dev "@slop-lab/qg-rules-js@$version" --registry=https://registry.npmjs.org/
 printf 'presets: [js]\n' > .qg.yaml
 npx qg rules --format json
 printf 'export const value = 1;\n' > probe.js
@@ -429,12 +429,12 @@ optional JS preset is active. Add its required directive and check again:
 ```sh
 printf '// @ts-check\nexport const value = 1;\n' > probe.js
 npx qg check --full
-npm install --save-dev @slop-lab/qg-core@0.1.2 @slop-lab/qg-rule-testing@0.1.2 --registry=https://registry.npmjs.org/
-node --input-type=module -e 'import {createFixture, runRule, assertDiagnostic} from "@slop-lab/qg-rule-testing"; console.log(typeof createFixture, typeof runRule, typeof assertDiagnostic)'
+npm install --save-dev "@slop-lab/qg-core@$version" "@slop-lab/qg-rule-test-utils@$version" --registry=https://registry.npmjs.org/
+node --input-type=module -e 'import {createFixture, runRule, assertDiagnostic} from "@slop-lab/qg-rule-test-utils"; console.log(typeof createFixture, typeof runRule, typeof assertDiagnostic)'
 ```
 
 The utility export check should print `function function function`. See the
-[test utility guide](../packages/rule-testing/README.md) for custom-rule test
+[test utility guide](../packages/rule-test-utils/README.md) for custom-rule test
 examples, and the [CLI guide](cli.md) for hook commands and preset configuration.
 
 ## Resume a partially completed release
@@ -446,7 +446,7 @@ remaining publishes individually in the order listed above. For example, if
 the check runner is the first unpublished package, start with:
 
 ```sh
-mise exec -- npm publish --workspace @slop-lab/qg-check-runner --access public --registry=https://registry.npmjs.org/
+mise exec -- npm publish --workspace @slop-lab/qg-run-checks --access public --registry=https://registry.npmjs.org/
 ```
 
 A published name/version cannot be overwritten or reused, even after unpublish.
@@ -461,7 +461,7 @@ operations; the validation commands above do not perform them.
 To verify the optional CSpell plugin in a fresh consumer project:
 
 ```sh
-npm install --save-dev @slop-lab/qg-rules-cspell@0.1.2 --registry=https://registry.npmjs.org/
+npm install --save-dev "@slop-lab/qg-rules-cspell@$version" --registry=https://registry.npmjs.org/
 ```
 
 Add `ruleModules: ["@slop-lab/qg-rules-cspell"]` to the root configuration and

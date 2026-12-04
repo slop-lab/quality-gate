@@ -3,7 +3,7 @@ import {
   createStdinRule,
   type StdinRuleOptions,
   validateStdinArgs,
-} from "@slop-lab/qg-stdin-adapter";
+} from "@slop-lab/qg-rule-adapter-stdin";
 export interface ESLintOptions extends StdinRuleOptions {}
 
 export const eslintRule = createStdinRule<ESLintOptions>({

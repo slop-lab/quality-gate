@@ -1,5 +1,5 @@
 {
-  "name": "@slop-lab/qg-check-runner",
+  "name": "@slop-lab/qg-rule-test-utils",
   "version": "0.1.2",
   "type": "module",
   "dependencies": {
@@ -12,27 +12,27 @@
     "dist/*.d.mts.map"
   ],
   "scripts": {
-    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-check-runner",
+    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-rule-test-utils",
     "prepack": "npm run build"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/slop-lab/quality-gate.git",
-    "directory": "packages/check-runner"
+    "directory": "packages/rule-test-utils"
   },
-  "description": "Shared command and optional test check execution and diagnostics for QG",
+  "description": "Fixtures and assertions for QG rule authors",
   "engines": {
     "node": ">=24.0.0"
   },
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
-  "license": "MIT",
   "exports": {
     ".": "./dist/index.mjs",
     "./package.json": "./package.json"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
   }
 }

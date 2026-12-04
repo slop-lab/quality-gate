@@ -13,7 +13,7 @@
       "path": "../rules-recommended"
     },
     {
-      "path": "../check-runner"
+      "path": "../run-checks"
     }
   ],
   "include": ["src/**/*.ts"]

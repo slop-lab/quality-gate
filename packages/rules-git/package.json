@@ -6,7 +6,7 @@
     "@slop-lab/qg-core": "0.1.2"
   },
   "devDependencies": {
-    "@slop-lab/qg-rule-testing": "0.1.2"
+    "@slop-lab/qg-rule-test-utils": "0.1.2"
   },
   "files": [
     "dist/*.mjs",

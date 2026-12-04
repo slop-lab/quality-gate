@@ -1,13 +1,13 @@
-# @slop-lab/qg-check-runner
+# @slop-lab/qg-run-checks
 
 Run QG command and test checks without the CLI. Requires Node.js 24 or later.
 
 ```sh
-npm install --save-dev @slop-lab/qg-check-runner
+npm install --save-dev @slop-lab/qg-run-checks
 ```
 
 ```ts
-import { runChecks, type CheckConfig } from "@slop-lab/qg-check-runner";
+import { runChecks, type CheckConfig } from "@slop-lab/qg-run-checks";
 
 const checks: CheckConfig[] = [
   { name: "build", command: "node", args: ["scripts/build.mjs"] },
@@ -20,8 +20,9 @@ if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
 ```
 
 Install the adapter for each test type used by the project. Available packages
-are `@slop-lab/qg-check-node-test`, `@slop-lab/qg-check-unittest`,
-`@slop-lab/qg-check-jest`, `@slop-lab/qg-check-vitest`, and `@slop-lab/qg-check-cargo`.
+are `@slop-lab/qg-test-adapter-node-test`, `@slop-lab/qg-test-adapter-unittest`,
+`@slop-lab/qg-test-adapter-jest`, `@slop-lab/qg-test-adapter-vitest`, and
+`@slop-lab/qg-test-adapter-cargo`.
 
 `runChecks(root, checks, processProvider?)` runs declarations in order and
 returns diagnostics for failed checks. Commands receive arguments directly.
@@ -29,9 +30,3 @@ Failures retain output or execution errors in metadata. All checks support
 `cwd` relative to the root, `timeoutMs` (default 120000), and a recovery
 `message`. Pass `await collectCheckArtifacts(root, checks)` as
 `generatedArtifacts` when also running the core rule engine.
-
-## Upgrade from 0.1.0
-
-Install `@slop-lab/qg-check-node-test` for `type: node-test`. Import
-`createNodeTestCommand` and `NodeTestCheckConfig` from that package. The reporter
-subpath is now `@slop-lab/qg-check-node-test/node-test-reporter`.

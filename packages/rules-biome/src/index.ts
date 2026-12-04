@@ -4,7 +4,7 @@ import {
   createStdinRule,
   type StdinRuleOptions,
   validateStdinArgs,
-} from "@slop-lab/qg-stdin-adapter";
+} from "@slop-lab/qg-rule-adapter-stdin";
 export interface BiomeOptions extends StdinRuleOptions {
   /** Connect to an already running Biome server. */
   useServer?: boolean;

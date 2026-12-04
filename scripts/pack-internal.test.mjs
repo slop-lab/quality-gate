@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createFixture } from "@slop-lab/qg-rule-testing";
+import { createFixture } from "@slop-lab/qg-rule-test-utils";
 
 test("prerelease archive bytes ignore input file modes and umask", {
   skip: process.platform === "win32",

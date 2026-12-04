@@ -8,7 +8,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { createFixture } from "@slop-lab/qg-rule-testing";
+import { createFixture } from "@slop-lab/qg-rule-test-utils";
 
 const exec = promisify(execFile);
 const archiveName = "pnpm-11.10.0.tgz";

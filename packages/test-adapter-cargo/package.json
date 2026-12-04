@@ -1,5 +1,5 @@
 {
-  "name": "@slop-lab/qg-check-node-test",
+  "name": "@slop-lab/qg-test-adapter-cargo",
   "version": "0.1.2",
   "type": "module",
   "dependencies": {
@@ -12,7 +12,7 @@
     "dist/*.d.mts.map"
   ],
   "scripts": {
-    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-check-node-test",
+    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-test-adapter-cargo",
     "prepack": "npm run build"
   },
   "publishConfig": {
@@ -21,9 +21,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/slop-lab/quality-gate.git",
-    "directory": "packages/check-node-test"
+    "directory": "packages/test-adapter-cargo"
   },
-  "description": "Node.js test check and concise reporter for QG",
+  "description": "Cargo test check for QG",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -33,7 +33,6 @@
   "license": "MIT",
   "exports": {
     ".": "./dist/index.mjs",
-    "./node-test-reporter": "./dist/node-test-reporter.mjs",
     "./package.json": "./package.json"
   }
 }

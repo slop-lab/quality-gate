@@ -153,7 +153,7 @@ function findCalls(content: string, path: string): Location[] {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      statement.moduleSpecifier.text !== "@slop-lab/qg-rule-testing"
+      statement.moduleSpecifier.text !== "@slop-lab/qg-rule-test-utils"
     )
       continue;
     const bindings = statement.importClause?.namedBindings;

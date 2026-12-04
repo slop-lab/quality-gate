@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { createFixture, runRule } from "@slop-lab/qg-rule-testing";
+import { createFixture, runRule } from "@slop-lab/qg-rule-test-utils";
 import { noTrackedLocalFilesRule } from "./tracked-local.js";
 
 test("reports only Git-tracked paths inside .local directories, not files named .local", async (t) => {

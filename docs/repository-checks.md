@@ -15,7 +15,7 @@ checks use the working tree; staged rules use the index snapshot.
 | Companion requirements | Every workspace package includes its README, license and TypeScript project. |
 | Directory inventory | Root `DIRECTORY.md` covers Git-visible source not owned by a nearer inventory. |
 | Local rule provider | Public metadata, version, and internal pins match the release; private workspace dependencies are rejected. |
-| Shared checks API | `@slop-lab/qg-check-runner` runs checks and loads the selected adapter. |
+| Shared checks API | `@slop-lab/qg-run-checks` runs checks and loads the selected adapter. |
 | Shared command checks | Complete Biome validation, Markdown style, and package builds/type checks. |
 | Node test adapter | Compiled package tests and repository script tests, with concise failure output. |
 | Adapter examples | Real CLI and pre-commit checks exercise each example in an isolated Git repository. |
@@ -30,7 +30,7 @@ index snapshots during pre-commit. A shared root `package.json` change triggers
 revalidation of all package manifests through `recheckOnChanges`.
 
 The provider is tested next to its implementation in `scripts/qg-rules.test.mjs`
-using the public `@slop-lab/qg-rule-testing` fixture and rule helpers. Both
+using the public `@slop-lab/qg-rule-test-utils` fixture and rule helpers. Both
 `just test` and QG's Node test check include these source tests.
 `tsconfig.scripts.json` also checks the repository scripts and build configuration
 as part of the regular TypeScript build.

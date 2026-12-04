@@ -1,9 +1,12 @@
 {
-  "name": "@slop-lab/qg-check-cargo",
+  "name": "@slop-lab/qg-rule-adapter-stdin",
   "version": "0.1.2",
   "type": "module",
   "dependencies": {
     "@slop-lab/qg-core": "0.1.2"
+  },
+  "devDependencies": {
+    "@slop-lab/qg-rule-test-utils": "0.1.2"
   },
   "files": [
     "dist/*.mjs",
@@ -12,7 +15,7 @@
     "dist/*.d.mts.map"
   ],
   "scripts": {
-    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-check-cargo",
+    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-rule-adapter-stdin",
     "prepack": "npm run build"
   },
   "publishConfig": {
@@ -21,16 +24,16 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/slop-lab/quality-gate.git",
-    "directory": "packages/check-cargo"
+    "directory": "packages/rule-adapter-stdin"
   },
-  "description": "Cargo test check for QG",
+  "description": "Snapshot stdin command rule factory, executable discovery and result caching",
   "engines": {
     "node": ">=24.0.0"
   },
+  "license": "MIT",
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
-  "license": "MIT",
   "exports": {
     ".": "./dist/index.mjs",
     "./package.json": "./package.json"

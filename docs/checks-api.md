@@ -1,12 +1,12 @@
 # Checks as a library
 
-Use `@slop-lab/qg-core` for rules and `@slop-lab/qg-check-runner` for command and
+Use `@slop-lab/qg-core` for rules and `@slop-lab/qg-run-checks` for command and
 test checks. The CLI composes these APIs and owns hook setup, configuration
 loading, output and exit status.
 
 ```ts
 import { runQualityGate } from "@slop-lab/qg-core";
-import { runChecks, type CheckConfig } from "@slop-lab/qg-check-runner";
+import { runChecks, type CheckConfig } from "@slop-lab/qg-run-checks";
 
 const checks: CheckConfig[] = [
   { name: "build", command: "node", args: ["scripts/build.mjs"] },
@@ -27,9 +27,9 @@ Pass a `RuleCacheStore` to reuse successful `node-test` checks that opt in via
 `cacheInputs`. Omit it to run checks unconditionally.
 
 Install test adapters in the project passed as `root`. The runner resolves
-`@slop-lab/qg-check-<type>` for each selected check from its `cwd`, which defaults
-to `root`. See the package names and
-configuration options in the [CLI guide](cli.md#run-hook-pre-commit-and-hooks-install).
+`@slop-lab/qg-test-adapter-<type>` for each selected check from its `cwd`, which
+defaults to `root`. See the package names and configuration options in the
+[CLI guide](cli.md#run-hook-pre-commit-and-hooks-install).
 
 - `node-test` expands and deduplicates file globs, fails on unmatched patterns,
   and runs the current Node executable with a concise reporter.
@@ -45,8 +45,8 @@ configuration options in the [CLI guide](cli.md#run-hook-pre-commit-and-hooks-in
   `--workspace` or `--manifest-path`. [Cargo test options](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
 
 Import `createNodeTestCommand(root, check)` and `NodeTestCheckConfig` from
-`@slop-lab/qg-check-node-test` to prepare the Node command independently. Use
-`node --test --test-reporter=@slop-lab/qg-check-node-test/node-test-reporter`
+`@slop-lab/qg-test-adapter-node-test` to prepare the Node command independently. Use
+`node --test --test-reporter=@slop-lab/qg-test-adapter-node-test/node-test-reporter`
 to run the reporter directly.
 
 The shared `CheckConfig` schema lives in core and is re-exported by the runner.

@@ -6,7 +6,7 @@ import {
   createFixture,
   type RunRuleOptions,
   runRule,
-} from "@slop-lab/qg-rule-testing";
+} from "@slop-lab/qg-rule-test-utils";
 import {
   type AkbSpecOptions,
   akbSpecRule,

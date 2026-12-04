@@ -6,6 +6,6 @@
   },
   "devDependencies": {
     "@slop-lab/qg": "0.1.2",
-    "@slop-lab/qg-check-node-test": "0.1.2"
+    "@slop-lab/qg-test-adapter-node-test": "0.1.2"
   }
 }

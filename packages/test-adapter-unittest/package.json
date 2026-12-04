@@ -1,12 +1,9 @@
 {
-  "name": "@slop-lab/qg-stdin-adapter",
+  "name": "@slop-lab/qg-test-adapter-unittest",
   "version": "0.1.2",
   "type": "module",
   "dependencies": {
     "@slop-lab/qg-core": "0.1.2"
-  },
-  "devDependencies": {
-    "@slop-lab/qg-rule-testing": "0.1.2"
   },
   "files": [
     "dist/*.mjs",
@@ -15,7 +12,7 @@
     "dist/*.d.mts.map"
   ],
   "scripts": {
-    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-stdin-adapter",
+    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-test-adapter-unittest",
     "prepack": "npm run build"
   },
   "publishConfig": {
@@ -24,16 +21,16 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/slop-lab/quality-gate.git",
-    "directory": "packages/stdin-adapter"
+    "directory": "packages/test-adapter-unittest"
   },
-  "description": "Snapshot stdin command rule factory, executable discovery and result caching",
+  "description": "Python unittest check for QG",
   "engines": {
     "node": ">=24.0.0"
   },
-  "license": "MIT",
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
+  "license": "MIT",
   "exports": {
     ".": "./dist/index.mjs",
     "./package.json": "./package.json"

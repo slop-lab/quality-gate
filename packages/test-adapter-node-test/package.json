@@ -1,5 +1,5 @@
 {
-  "name": "@slop-lab/qg-rule-testing",
+  "name": "@slop-lab/qg-test-adapter-node-test",
   "version": "0.1.2",
   "type": "module",
   "dependencies": {
@@ -12,27 +12,28 @@
     "dist/*.d.mts.map"
   ],
   "scripts": {
-    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-rule-testing",
+    "build": "tsc -b && tsdown --config ../../tsdown.config.ts --filter @slop-lab/qg-test-adapter-node-test",
     "prepack": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/slop-lab/quality-gate.git",
-    "directory": "packages/rule-testing"
+    "directory": "packages/test-adapter-node-test"
   },
-  "description": "Fixtures and assertions for QG rule authors",
+  "description": "Node.js test check and concise reporter for QG",
   "engines": {
     "node": ">=24.0.0"
   },
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
+  "license": "MIT",
   "exports": {
     ".": "./dist/index.mjs",
+    "./node-test-reporter": "./dist/node-test-reporter.mjs",
     "./package.json": "./package.json"
-  },
-  "license": "MIT",
-  "publishConfig": {
-    "access": "public"
   }
 }

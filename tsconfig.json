@@ -2,22 +2,22 @@
   "files": [],
   "references": [
     {
-      "path": "packages/check-cargo"
+      "path": "packages/test-adapter-cargo"
     },
     {
-      "path": "packages/check-jest"
+      "path": "packages/test-adapter-jest"
     },
     {
-      "path": "packages/check-node-test"
+      "path": "packages/test-adapter-node-test"
     },
     {
-      "path": "packages/check-runner"
+      "path": "packages/run-checks"
     },
     {
-      "path": "packages/check-unittest"
+      "path": "packages/test-adapter-unittest"
     },
     {
-      "path": "packages/check-vitest"
+      "path": "packages/test-adapter-vitest"
     },
     {
       "path": "packages/cli"
@@ -26,7 +26,7 @@
       "path": "packages/core"
     },
     {
-      "path": "packages/stdin-adapter"
+      "path": "packages/rule-adapter-stdin"
     },
     {
       "path": "packages/rules-akb"
@@ -56,7 +56,7 @@
       "path": "packages/rules-recommended"
     },
     {
-      "path": "packages/rule-testing"
+      "path": "packages/rule-test-utils"
     },
     {
       "path": "tsconfig.scripts.json"
