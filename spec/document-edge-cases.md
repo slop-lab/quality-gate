@@ -41,3 +41,8 @@ A selected directory's warning and error limits must each be safe nonnegative in
 ## Directory inventory exemptions
 
 `docs/directory-md-policy` must not require an inventory to list itself, even when untracked. Ignore patterns match repository-relative paths; a trailing slash extends the ignore to contents below that directory. A visible, ignored path may satisfy an existing inventory pattern, while omission of that ignored path must not produce a missing-entry error.
+
+The directory inventory policy excludes routine files and test paths from
+coverage. A listing that matches only excluded paths is an error; a broader
+listing can still match eligible paths. Modules can contribute exclusions;
+directory-scoped configuration can add exclusions or restore matching paths.

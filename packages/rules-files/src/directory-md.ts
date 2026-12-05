@@ -13,15 +13,16 @@ const headings = {
   Responsibilities: { depth: 3, order: 4 },
   "Integration Review": { depth: 3, order: 5 },
   Implementation: { depth: 3, order: 5 },
-  Files: { depth: 2, order: 6 },
-  Details: { depth: 2, order: 7 },
+  Directories: { depth: 2, order: 6 },
+  Files: { depth: 2, order: 7 },
+  Details: { depth: 2, order: 8 },
 } as const;
+const conciseSections = ["Overview"] as const;
 const detailedSections = [
-  "Overview",
+  ...conciseSections,
   "Purpose",
   "Rationale",
   "Responsibilities",
-  "Files",
 ] as const;
 const roleHeadings = {
   "integration-review": "Integration Review",
@@ -137,9 +138,12 @@ export function parseDirectoryMd(
     }
     const section = sections.get(active);
     if (section) section.body ||= node.type !== "html";
-    if (active !== "Files") continue;
+    if (active !== "Directories" && active !== "Files") continue;
     if (node.type !== "list" || node.ordered) {
-      issues.push({ line, message: "Use only inventory bullets under Files." });
+      issues.push({
+        line,
+        message: `Use only inventory bullets under ${active}.`,
+      });
       continue;
     }
     for (const item of node.children) {
@@ -157,6 +161,14 @@ export function parseDirectoryMd(
           message:
             "Use a single-line '- `relative/path`: description' inventory bullet.",
         });
+      } else if (pattern.endsWith("/") !== (active === "Directories")) {
+        issues.push({
+          line: itemLine,
+          message:
+            active === "Directories"
+              ? "Directory inventory patterns must end with '/'."
+              : "Put directory inventory patterns under Directories, not Files.",
+        });
       } else if (patterns.has(pattern)) {
         issues.push({
           line: itemLine,
@@ -172,15 +184,14 @@ export function parseDirectoryMd(
       }
     }
   }
-  for (const name of mode === "detailed"
-    ? detailedSections
-    : (["Overview", "Files"] as const)) {
+  for (const name of mode === "detailed" ? detailedSections : conciseSections) {
     if (!sections.has(name))
       issues.push({ line: 1, message: `Missing required heading: ${name}.` });
   }
   for (const [name, section] of sections) {
     if (
       name !== "Files" &&
+      name !== "Directories" &&
       !section.body &&
       (name !== "Overview" ||
         !(

@@ -1,8 +1,5 @@
 rules:
-  docs/directory-md-policy:
-    severity: error
-    options:
-      ignoredPaths: ["**/package.json", "**/tests/"]
+  docs/directory-md-policy: error
 hooks:
   preCommit:
     installation: off

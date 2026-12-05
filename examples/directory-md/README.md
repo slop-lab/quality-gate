@@ -1,24 +1,24 @@
 # Directory Markdown policy and navigation
 
-`docs/directory-md-policy` validates existing inventories by default. This
-example's [configuration](qg.config.yaml) declares routine paths that don't need
-descriptions. Set `requireRoot: true` if uncovered files must have a root inventory.
+[`docs/directory-md-policy`](qg.config.yaml) validates existing inventories by
+default. Set `requireRoot: true` if uncovered paths need a root inventory.
 
 ## Document format
 
-Start with one `#` title, `## Overview` with useful prose, and `## Files`.
-See the [sample DIRECTORY.md](DIRECTORY.md) for optional subsections. `Purpose`,
-`Rationale`, and `Responsibilities` may appear under `Overview` in that order;
-they are required only in `mode: detailed`. The overview may end with
-`### Integration Review` and `### Implementation` in either order. `## Details`
-may follow `Files`. Unknown, duplicate and out-of-order headings are errors.
+Start with one `#` title and `## Overview` with useful prose. See the
+[sample DIRECTORY.md](DIRECTORY.md). `Purpose`, `Rationale`, and
+`Responsibilities` may appear under `Overview` in that order; they are
+required only in `mode: detailed`. The overview may end with
+`### Integration Review` and `### Implementation` in either order. Use
+`## Directories` for directory entries, `## Files` for files, and `## Details`
+for optional notes, in that order. Omit sections with nothing to list.
+Unknown, duplicate and out-of-order headings are errors.
 
 Inventory rows have the form `` - `relative/path`: description ``. Each file
 belongs to its closest ancestor with a `DIRECTORY.md`. Files without such an
 ancestor are unchecked unless a root inventory is required. A document, tracked
-or not, describes itself implicitly. A directory entry can point to a child with its own inventory,
-but cannot cover files owned by that child. Empty `Files` sections are allowed
-when there are no other paths to list.
+or not, describes itself implicitly. A directory entry can point to a child
+with its own inventory but cannot cover files owned by that child.
 
 Paths are relative to the document. A trailing slash matches a directory and
 covers files under it that belong to the same inventory. `*` and `?` match
@@ -26,14 +26,45 @@ within one path component; `**/` can match any number of directory levels,
 including zero. For example, a `packages/DIRECTORY.md` can use:
 
 ```markdown
-- `*/package.json`: Package manifests.
-- `**/tests/`: Package tests.
+## Directories
+
+- `*/src/`: Package implementation.
+
+## Files
+
+- `*/index.ts`: Package entry points outside `src/`.
 ```
 
-This avoids repeating the same entries in individual packages. Every entry
-must match at least one path in the inventory. Use `ignoredPaths` to exempt
-routine files such as `**/package.json` or directory trees such as `**/tests/`.
-These globs are relative to the QG root, not to each document.
+### Listing exclusions
+
+Inventories are for navigation, not exhaustive listings. By default, common
+manifests, lockfiles, `README.md`, `LICENSE`, `.gitignore`, `.gitattributes`,
+`tsconfig.json`, `tsconfig.*.json`, test directories (`test/`, `tests/`,
+`__tests__/`), and `*.test.*` and `*.spec.*` files are skipped at any depth.
+A pattern that matches only excluded paths is an error. A broader pattern
+that also matches a listable path stays valid and skips the excluded matches.
+
+Use `excludedPaths` to add to built-in and plugin exclusions, and
+`includedPaths` to make matching paths listable again. Both take QG-root-relative
+globs. A trailing slash selects a directory and its descendants. Settings are
+resolved as for `DIRECTORY.md` in the candidate's directory, even if the
+inventory lives in an ancestor. Use a nested `.qg.yaml` or a root override:
+
+```yaml
+overrides:
+  - directory: packages/cli
+    rules:
+      docs/directory-md-policy:
+        options:
+          excludedPaths: ["packages/cli/**/*.generated.ts"]
+          includedPaths: ["packages/cli/package.json"]
+```
+
+`ignoredPaths` is distinct: it makes matching paths optional, including paths
+that would otherwise be excluded. Set it on the inventory's rule options to
+allow a path both to be omitted and to satisfy a listing without error.
+Plugins can add to the defaults by exporting `directoryMdExcludedPaths` from
+a module loaded via `ruleModules`.
 
 Staged checks use index paths and index documents, including staged deletions
 and rename origins. Full checks use the working tree: tracked paths still
@@ -59,8 +90,8 @@ node examples/directory-md/show.mjs --role implementation --details examples/dir
 ```
 
 The script treats the current working directory as the traversal root. By
-default it prints just the target's common overview. `--ancestors` includes
-available documents from root to target, skipping directories without one.
-`--role` adds only that role's overview. `--details` adds the inventory and
-optional details to the selected overview. QG suppression comments are never
+default it prints the target's common overview and `Directories` section.
+`--ancestors` includes available documents from root to target, skipping
+directories without one. `--role` adds only that role's overview. `--details`
+also adds `Files` and `Details`. QG suppression comments are never
 printed. This is a read-only example, not a new `qg` subcommand.

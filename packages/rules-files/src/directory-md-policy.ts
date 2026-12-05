@@ -16,8 +16,12 @@ export interface DirectoryMdOptions {
   mode?: "concise" | "detailed";
   /** Also require a root inventory for files without a nearer document. */
   requireRoot?: boolean;
-  /** Repository-relative file globs or directory globs with a trailing slash. */
+  /** Optional listings, even for excluded paths. Globs are repository-relative. */
   ignoredPaths?: string[];
+  /** Additional repository-relative paths that must not be listed. */
+  excludedPaths?: string[];
+  /** Repository-relative exceptions to built-in, plugin, and configured exclusions. */
+  includedPaths?: string[];
   /** Limit non-staged inventories to tracked paths across the repository. */
   trackedOnly?: boolean;
 }
@@ -28,7 +32,15 @@ interface Inventory {
   directories: string[];
 }
 
-export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
+const defaultExcludedPaths = [
+  "**/{pnpm-lock.yaml,package-lock.json,yarn.lock,pnpm-workspace.yaml}",
+  "**/{.gitignore,.gitattributes,LICENSE,README.md,package.json,tsconfig.json}",
+  "**/tsconfig.*.json",
+  "**/{test,tests,__tests__}/",
+  "**/*.{test,spec}.*",
+];
+
+const policy = {
   metadata: {
     id: directoryMdRuleId,
     name: "Directory Markdown policy",
@@ -44,9 +56,9 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
       mode: "concise",
       requireRoot: false,
       trackedOnly: false,
-    },
-  },
-  async check(context) {
+    } satisfies DirectoryMdOptions,
+  } satisfies Rule<DirectoryMdOptions>["metadata"],
+  async check(context: Context, baseExclusions: readonly RegExp[]) {
     if (context.mode === "changed" && !context.changes.length) return [];
     const rootConfig = context.resolveConfig(directoryMdFilename);
     if (
@@ -89,6 +101,23 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
       const result = owner(posix.dirname(directory));
       owners.set(directory, result);
       return result;
+    }
+    const filters = new Map<string, (path: string) => boolean>();
+    function isExcluded(path: string, directory: string): boolean {
+      let filter = filters.get(directory);
+      if (!filter) {
+        const { excludedPaths, includedPaths } = context.resolveConfig(
+          posix.join(directory, directoryMdFilename),
+        ).options;
+        const excluded = pathGlobs(excludedPaths);
+        const included = pathGlobs(includedPaths);
+        filter = (candidate) =>
+          (baseExclusions.some((glob) => glob.test(candidate)) ||
+            excluded.some((glob) => glob.test(candidate))) &&
+          !included.some((glob) => glob.test(candidate));
+        filters.set(directory, filter);
+      }
+      return filter(path);
     }
     const selected = new Set<string>();
     if (context.mode === "changed") {
@@ -134,11 +163,9 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
       const path = posix.join(directory, directoryMdFilename);
       const config = context.resolveConfig(path);
       if (!config.enabled) continue;
-      const ignored = (config.options.ignoredPaths ?? []).map((pattern) =>
-        globToRegExp(pattern.endsWith("/") ? `${pattern}**` : pattern),
-      );
-      const isIgnored = (file: string) =>
-        ignored.some((glob) => glob.test(file));
+      const ignored = pathGlobs(config.options.ignoredPaths);
+      const isIgnored = (candidate: string) =>
+        ignored.some((glob) => glob.test(candidate));
       const report = (message: string, line?: number) => {
         diagnostics.push({
           ruleId: directoryMdRuleId,
@@ -153,7 +180,10 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
       if (!documents.has(directory)) {
         if (
           config.options.requireRoot &&
-          contents.files.some((file) => !isIgnored(file))
+          contents.files.some(
+            (file) =>
+              !isIgnored(file) && !isExcluded(file, posix.dirname(file)),
+          )
         ) {
           report(
             `Add ${path} to describe files without a nearer directory document.`,
@@ -176,19 +206,36 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
         );
       }
       const matched = new Set<DirectoryMdEntry>();
+      const excludedMatches = new Map<DirectoryMdEntry, string>();
+      function recordMatches(
+        entries: readonly DirectoryMdEntry[],
+        candidate: string,
+        excluded: boolean,
+      ) {
+        for (const entry of entries) {
+          if (!excluded) matched.add(entry);
+          else if (!excludedMatches.has(entry))
+            excludedMatches.set(entry, candidate);
+        }
+      }
       const directoryMatches = new Set<string>();
       for (const child of contents.directories) {
-        const matches = directoryEntries.match(
-          relativeTo(directory, child),
-          matched,
-        );
-        if (matches.length) directoryMatches.add(child);
+        const matches = directoryEntries.match(relativeTo(directory, child));
+        if (!matches.length) continue;
+        const candidate = `${child}/`;
+        const excluded = !isIgnored(candidate) && isExcluded(candidate, child);
+        recordMatches(matches, candidate, excluded);
+        if (!excluded) directoryMatches.add(child);
       }
       for (const file of contents.files) {
-        const matches = fileEntries.match(relativeTo(directory, file), matched);
-        if (file === path || isIgnored(file)) continue;
+        const matches = fileEntries.match(relativeTo(directory, file));
+        const ignored = file === path || isIgnored(file);
+        const parent = posix.dirname(file);
+        const excluded = !ignored && isExcluded(file, parent);
+        recordMatches(matches, file, excluded);
+        if (ignored || excluded) continue;
         let coveredByDirectory = false;
-        for (const child of ancestors(posix.dirname(file), directory)) {
+        for (const child of ancestors(parent, directory)) {
           if (!directoryMatches.has(child)) continue;
           coveredByDirectory = true;
           break;
@@ -209,16 +256,41 @@ export const directoryMdPolicyRule: Rule<DirectoryMdOptions> = {
         }
       }
       for (const entry of document.entries) {
-        if (!matched.has(entry))
-          report(
-            `Inventory pattern matches no path: ${entry.pattern}.`,
-            entry.line,
-          );
+        if (matched.has(entry)) continue;
+        const excluded = excludedMatches.get(entry);
+        report(
+          excluded === undefined
+            ? `Inventory pattern matches no path: ${entry.pattern}.`
+            : `Inventory pattern matches only excluded paths: ${entry.pattern} (for example ${excluded}).`,
+          entry.line,
+        );
       }
     }
     return diagnostics;
   },
 };
+
+/** Create the inventory rule with exclusions supplied by rule modules. */
+export function createDirectoryMdPolicyRule(
+  pluginExcludedPaths: readonly string[] = [],
+): Rule<DirectoryMdOptions> {
+  const exclusions = pathGlobs([
+    ...defaultExcludedPaths,
+    ...pluginExcludedPaths,
+  ]);
+  return {
+    metadata: policy.metadata,
+    check: (context) => policy.check(context, exclusions),
+  };
+}
+
+export const directoryMdPolicyRule = createDirectoryMdPolicyRule();
+
+function pathGlobs(patterns: readonly string[] = []): RegExp[] {
+  return patterns.map((pattern) =>
+    globToRegExp(pattern.endsWith("/") ? `${pattern}**` : pattern),
+  );
+}
 
 class EntryIndex {
   private readonly literals = new Map<string, DirectoryMdEntry>();
@@ -233,14 +305,13 @@ class EntryIndex {
     else this.literals.set(pattern, entry);
   }
 
-  match(path: string, matched: Set<DirectoryMdEntry>): DirectoryMdEntry[] {
+  match(path: string): DirectoryMdEntry[] {
     const results: DirectoryMdEntry[] = [];
     const literal = this.literals.get(path);
     if (literal) results.push(literal);
     for (const { pattern, entry } of this.globs) {
       if (pattern.test(path)) results.push(entry);
     }
-    for (const result of results) matched.add(result);
     return results;
   }
 }

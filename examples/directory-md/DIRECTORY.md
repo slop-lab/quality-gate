@@ -24,8 +24,6 @@ Build the workspace and run the navigation command against this directory first.
 
 ## Files
 
-- `.gitattributes`: Records the repository line-ending policy.
-- `README.md`: Rule configuration and command examples.
 - `qg.config.yaml`: Enables the policy for this example.
 - `show.mjs`: Prints the requested sections.
 

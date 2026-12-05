@@ -7,8 +7,8 @@ requirements. Today, library callers pass `Rule` objects and injectable
 providers to `runQualityGate`; the CLI loads its default set from the separate
 `@slop-lab/qg-rules-recommended` package. Core does not depend on rule packages.
 The CLI can additionally load `@slop-lab/qg-rules-js` through the `js` preset,
-or its focused `js-directives` and `js-test-fixtures` selections. Root `ruleModules` loads local modules and
-installed packages exporting rule arrays or execution providers. Public
+or its focused `js-directives` and `js-test-fixtures` selections. Root `ruleModules`
+loads local modules and installed packages for rules or directory inventory exclusions. Public
 `RuleProvider` and `RuleExecutor` interfaces support subprocesses, external
 daemons, and other transports; see [rule execution providers](rule-providers.md).
 See [custom file path policies](file-paths.md) for the `createFilePathRule` helper.
@@ -55,6 +55,22 @@ off. Validation is not a sandbox. Only run QG on trusted configuration and
 plugin code. Configuration and module code come from the working tree even
 when checking staged files. Restart a running daemon after changing a plugin
 or its dependencies.
+
+## Directory inventory exclusions
+
+A rule module can additionally export `directoryMdExcludedPaths`, an array
+of QG-root-relative globs. The module may export this array on its own or
+alongside rules or a provider. The CLI combines the patterns from all loaded
+modules with the built-in exclusions for `docs/directory-md-policy`.
+
+```js
+export const directoryMdExcludedPaths = ["**/generated/", "**/schema.lock"];
+```
+
+Projects can restore specific paths with the rule's `includedPaths` option.
+Library callers can pass the same array to `createDirectoryMdPolicyRule` from
+`@slop-lab/qg-rules-files`. See the [directory inventory example](../examples/directory-md/README.md)
+for path matching and override scope.
 
 ## Principles
 

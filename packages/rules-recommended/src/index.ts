@@ -41,3 +41,8 @@ export const recommendedRules: Rule[] = [
   noRedundantTableRowNumbersRule,
   requireSuppressionReasonRule,
 ];
+
+export {
+  createDirectoryMdPolicyRule,
+  directoryMdPolicyRule,
+} from "@slop-lab/qg-rules-files";

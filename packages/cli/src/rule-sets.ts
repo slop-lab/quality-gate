@@ -8,7 +8,11 @@ import {
   type QualityGateConfig,
   type Rule,
 } from "@slop-lab/qg-core";
-import { recommendedRules } from "@slop-lab/qg-rules-recommended";
+import {
+  createDirectoryMdPolicyRule,
+  directoryMdPolicyRule,
+  recommendedRules,
+} from "@slop-lab/qg-rules-recommended";
 
 const optionalPresets = {
   js: { packageName: "@slop-lab/qg-rules-js", exportName: "jsRules" },
@@ -69,10 +73,19 @@ export async function loadRules(
       }
     }
   }
+  const inventoryExclusions: string[] = [];
   for (const specifier of new Set(config?.ruleModules ?? [])) {
     const source = `rule module ${JSON.stringify(specifier)}`;
-    for (const rule of await loadRuleModule(root, specifier))
-      addRule(rule, source);
+    const { rules: extra, directoryMdExcludedPaths } = await loadRuleModule(
+      root,
+      specifier,
+    );
+    for (const rule of extra) addRule(rule, source);
+    inventoryExclusions.push(...directoryMdExcludedPaths);
+  }
+  if (inventoryExclusions.length) {
+    const index = rules.indexOf(directoryMdPolicyRule);
+    rules[index] = createDirectoryMdPolicyRule(inventoryExclusions);
   }
   for (const settings of [
     config?.rules,
@@ -97,7 +110,7 @@ export async function loadRules(
 async function loadRuleModule(
   root: string,
   specifier: string,
-): Promise<readonly Rule[]> {
+): Promise<{ rules: readonly Rule[]; directoryMdExcludedPaths: string[] }> {
   const label = JSON.stringify(specifier);
   let entry: string;
   if (specifier.startsWith(".") || isAbsolute(specifier)) {
@@ -127,6 +140,14 @@ async function loadRuleModule(
     );
   }
 
+  const exclusions = loaded.directoryMdExcludedPaths;
+  if (exclusions !== undefined && !isGlobArray(exclusions)) {
+    throw new Error(
+      `Invalid directoryMdExcludedPaths export in ${label}: expected an array of non-empty glob strings.`,
+    );
+  }
+  const directoryMdExcludedPaths = exclusions ?? [];
+
   const exportName =
     loaded.rules != null
       ? "rules"
@@ -134,9 +155,14 @@ async function loadRuleModule(
         ? "ruleProvider"
         : "default";
   const extra = loaded[exportName];
+  if (extra === undefined && exclusions !== undefined)
+    return { rules: [], directoryMdExcludedPaths };
   if (isRuleProvider(extra)) {
     try {
-      return await createRulesFromProvider(extra);
+      return {
+        rules: await createRulesFromProvider(extra),
+        directoryMdExcludedPaths,
+      };
     } catch (error) {
       throw new Error(
         `Invalid rule provider in ${label} (export ${exportName}): ${errorMessage(error)}`,
@@ -153,7 +179,14 @@ async function loadRuleModule(
     throw new Error(
       `Invalid rule in module ${label}: ${exportName}[${invalid}] must have valid rule metadata and a check function.`,
     );
-  return extra;
+  return { rules: extra, directoryMdExcludedPaths };
+}
+
+function isGlobArray(value: unknown): value is string[] {
+  if (!Array.isArray(value)) return false;
+  for (const glob of value)
+    if (typeof glob !== "string" || !glob.trim()) return false;
+  return true;
 }
 
 function errorMessage(error: unknown): string {

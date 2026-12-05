@@ -28,15 +28,15 @@ The file reference cache must store parsed occurrences, not target existence. Fo
 
 ## Directory document sections
 
-`parseDirectoryMd` must require an initial level-one title, a useful `Overview`, and `Files` at defined levels and positions. Only detailed mode also requires `Purpose`, `Rationale`, and `Responsibilities`. Optional `Integration Review` and `Implementation` share a slot before `Files`; `Details` may follow `Files`. Unknown, duplicate, or out-of-order headings are issues. A present section needs non-HTML content, except `Files` or an `Overview` with populated common subsections.
+`parseDirectoryMd` must require an initial level-one title and a useful `Overview`. Only detailed mode also requires `Purpose`, `Rationale`, and `Responsibilities`. Optional `Integration Review` and `Implementation` share a slot before the optional `Directories`, `Files`, and `Details` sections, in that order. Unknown, duplicate, or out-of-order headings are issues. A present section needs non-HTML content, except `Directories`, `Files`, or an `Overview` with populated common subsections.
 
 ## Directory renderer views
 
-`parseDirectoryMd(...).render()` must output the title and selected sections in source order without QG suppression comments. By default it omits both role sections, `Files`, and `Details`. A role selects only the matching role section; `details: true` includes `Files` and `Details`.
+`parseDirectoryMd(...).render()` must output the title and selected sections in source order without QG suppression comments. By default it includes `Directories` but omits both role sections, `Files`, and `Details`. A role selects only the matching role section; `details: true` includes `Files` and `Details`.
 
 ## Directory inventory matching
 
-A `Files` entry must be a single `-` bullet with an inline-code path or glob, a colon, and a description that is not blank. Patterns must be unique, relative slash paths with no empty, `.` or `..` component. Trailing slash patterns match directories and can cover descendants owned by this inventory. Report unmatched entries and uncovered paths; if parsing reports structural issues, omit coverage diagnostics for that document.
+Each `Directories` or `Files` entry must be a single `-` bullet with an inline-code path or glob, a colon, and a description that is not blank. Patterns must be unique, relative slash paths with no empty, `.` or `..` component. Only `Directories` patterns end with a slash; they can cover descendants owned by this inventory. Report unmatched entries and uncovered eligible files; if parsing reports structural issues, omit coverage diagnostics for that document.
 
 ## Directory untracked annotations
 
