@@ -1,7 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, readFile, symlink } from "node:fs/promises";
+import { mkdir, readFile, rename, symlink } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -27,6 +27,83 @@ async function exampleFixture(source, paths, t) {
   await exec("git", ["add", "--", ...paths], options);
   return fixture;
 }
+
+test("external rule example works as a local file and as an installed package", async (t) => {
+  const source = new URL("../examples/external-rules/", import.meta.url);
+  const note = "notes/meeting-notes.md";
+  const fixture = await exampleFixture(
+    source,
+    [".gitattributes", "README.md", "qg.config.yaml", "rules.mjs", note],
+    t,
+  );
+  const cwd = fixture.root;
+  await fixture.write(
+    "package.json",
+    '{"name":"notes-project","private":true}',
+  );
+  await mkdir(fixture.path("node_modules/@slop-lab"), { recursive: true });
+  await symlink(
+    fileURLToPath(new URL("../packages/core/", import.meta.url)),
+    fixture.path("node_modules/@slop-lab/qg-core"),
+    "junction",
+  );
+  await fixture.write(
+    "node_modules/@example/qg-notes/package.json",
+    JSON.stringify({
+      name: "@example/qg-notes",
+      exports: { "./notes": { import: "./rules.mjs" } },
+    }),
+  );
+  await fixture.write(
+    "node_modules/@example/qg-notes/rules.mjs",
+    await fixture.read("rules.mjs"),
+  );
+
+  const config = await fixture.read("qg.config.yaml");
+  /** @param {...string} args */
+  const run = (...args) =>
+    exec(process.execPath, [cli, ...args, "--root", cwd]);
+  const check = () =>
+    run("check", "--full", "--rules-only", "--format", "json");
+  const broken = "notes/Meeting Notes.md";
+  for (const module of ["./rules.mjs", "@example/qg-notes/notes"]) {
+    await fixture.write(
+      "qg.config.yaml",
+      config.replace("./rules.mjs", module),
+    );
+    await rename(fixture.path(note), fixture.path(broken));
+    await assert.rejects(check(), (error) => {
+      const { code, stdout } = /** @type {{ code: number, stdout: string }} */ (
+        error
+      );
+      assert.equal(code, 1);
+      /** @type {{ diagnostics: { ruleId: string, path?: string, severity: string }[] }} */
+      const { diagnostics } = JSON.parse(stdout);
+      assert.ok(
+        diagnostics.some(
+          ({ ruleId, path, severity }) =>
+            ruleId === "example/note-name" &&
+            path === broken &&
+            severity === "error",
+        ),
+      );
+      return true;
+    });
+    await rename(fixture.path(broken), fixture.path(note));
+    assert.deepEqual(JSON.parse((await check()).stdout).diagnostics, []);
+  }
+
+  await fixture.write(
+    "qg.config.yaml",
+    config.replace("./rules.mjs", "@example/qg-notes/missing"),
+  );
+  await assert.rejects(run("rules", "--format", "json"), {
+    code: 2,
+    stdout: "",
+    stderr:
+      /Cannot resolve rule module "@example\/qg-notes\/missing".*check its exports/,
+  });
+});
 
 test("directory example displays the requested role and rejects an unlisted path", async (t) => {
   const source = new URL("../examples/directory-md/", import.meta.url);

@@ -147,16 +147,16 @@ for (const profile of [
   {
     name: "router4u",
     preset: "js",
-    modules: [`${cli}-rules-akb`],
-    rules: ["akb/spec-documents"],
-    count: 8,
+    modules: [],
+    rules: ["js/require-ts-check"],
+    count: 7,
   },
   {
     name: "plaitformer",
     preset: "js",
-    modules: [`${cli}-rules-akb`],
-    rules: ["akb/spec-documents"],
-    count: 8,
+    modules: [],
+    rules: ["js/require-ts-check"],
+    count: 7,
     dependencies: {
       "@slop-lab/part": "0.1.0",
       "@slop-lab/part-plugins": "0.1.0",

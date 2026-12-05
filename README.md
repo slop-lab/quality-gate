@@ -20,7 +20,6 @@ The implementation is TypeScript. The runtime includes:
 - `@slop-lab/qg-core`: runner, Git change parsing, reusable scan decisions, injectable input providers, and rule cache storage.
 - `@slop-lab/qg-rules-git`: Git hygiene checks for `.gitkeep`, local-only files, and ignored tracked files.
 - `@slop-lab/qg-rules-files`: file layout, limits, Markdown policies, and extensible source references.
-- [`@slop-lab/qg-rules-akb`](packages/rules-akb/README.md): opt-in AKB specification and review inventory checks.
 - `@slop-lab/qg-rules-js`: JS/TS source directives, test fixtures, package manifests and pnpm integrity.
 - `@slop-lab/qg-rules-cspell`: optional spelling checks with project dictionaries.
 - `@slop-lab/qg-rules-biome`, `@slop-lab/qg-rules-prettier`, `@slop-lab/qg-rules-eslint`: per-file rules for external formatters and linters.

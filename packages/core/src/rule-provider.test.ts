@@ -144,6 +144,11 @@ test("provider adapters reject malformed metadata, duplicate IDs, and malformed 
     [{}],
     [{ ...metadata, supports: ["invalid"] }],
     [{ ...metadata, defaultEnabled: "yes" }],
+    [{ ...metadata, preserveDiagnosticSeverity: "yes" }],
+    [{ ...metadata, ignoreGeneratedArtifacts: "yes" }],
+    [{ ...metadata, docsUrl: 123 }],
+    [{ ...metadata, supports: new Array(1) }],
+    new Array(1),
   ]) {
     await assert.rejects(
       createRulesFromProvider({
@@ -168,6 +173,7 @@ test("provider adapters reject malformed metadata, duplicate IDs, and malformed 
     null,
     {},
     { diagnostics: [null] },
+    { diagnostics: new Array(1) },
     {
       diagnostics: [
         { ruleId: "other", severity: "error", message: "bad", scope: "file" },

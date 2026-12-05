@@ -1,5 +1,3 @@
-<!-- akb-spec:format:v1 -->
-
 # Specification review inventory
 
 All blocks await owner review. This inventory is a review aid, not an approval record.

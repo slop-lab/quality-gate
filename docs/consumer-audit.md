@@ -15,7 +15,6 @@ the `main` branch.
 | Project | Branch at commit | QG pin or bundle | Notable policy differences and exceptions |
 | --- | --- | --- | --- |
 | `adaptive-avatar-style-explorer` | `main` `90ac252` | `0.1.1-preea3f0dd5` | CI tool directory; Korean and typography allowance. Five path-specific line ceilings; `ea7b9d6` raised two. |
-| `akb` | `development` `086f954` | `0.1.1-preea3f0dd5` | Full scan; generated reports, caches, build trees and environment files; preserves `.env.example`. Package-name and Git placeholder rules also carry directory lists. |
 | `blocks` | `development` `f29f9f6` | `0.1.0` | Custom provider and Biome format; fixture-copy selector adds `.test.mjs` and `-browser.mjs`; lint, build, tests and packaging remain separate checks. |
 | `dcm` | `development` `292092c` | `0.1.1` under `web` | Explicit generated `Cargo.lock` and parser lock; doc and source reference checks enabled. |
 | `desktop-environment` | `main` `6e17a69` | `0.1.1-preea3f0dd5` | CI tool directory; explicit `Cargo.lock`, Korean and typography allowance. |
@@ -27,8 +26,8 @@ the `main` branch.
 | `novail` | `development` `9d838ce` | `0.1.1` | `48c5a36` added `js/require-ts-check` as error with 113 named legacy `.mjs` files capped at warning, while retaining lint and type checks. |
 | `part` | `main` `023e2da` | `0.1.1` | Generated preview and artifacts; one observed Markdown character suppression; separate JS type and architecture checks. |
 | `piu-video-analyzer` | `development` `7df66f9` | `0.1.1`, patched by pnpm | Patch skips five directory names during nested config discovery. Local wrapper supplies declared tarballs to the pnpm shadow workspace. Source check timeout rose from 540,000 to 1,200,000 ms in `67967c7`. |
-| `plaitformer` | `main` `4d59d02` | Local `0.1.1-pre0e77967f5b7b` archives | Full scan with AKB spec, directory inventory and fixture checks enabled; no rule-off override in the selected config. |
-| `router4u` | `main` `9462bfd` | Local `0.1.1-pre019f454ab47d` archives | AKB and inventory rules enabled; explicit Markdown-link mode, no rule-off override. |
+| `plaitformer` | `main` `4d59d02` | Local `0.1.1-pre0e77967f5b7b` archives | Full scan with project-specific document policy, directory inventory and fixture checks enabled; no rule-off override in the selected config. |
+| `router4u` | `main` `9462bfd` | Local `0.1.1-pre019f454ab47d` archives | Project-specific document and inventory rules enabled; explicit Markdown-link mode, no rule-off override. |
 | `tailnet-scrcpy-android-vm-manager` | `main` `3334944` | `0.1.1-preea3f0dd5` | CI tool directory; automatic hook installation off, Git hygiene and document checks on. |
 | `wikai` | `main` `3a81139` | Local `0.1.1-pre019f454ab47d` archives | Formatter file-type split and output-directory excludes; inventory, references and fixture checks enabled. CSS lint findings belong to the shared Biome check, not QG's formatter adapter. |
 | `work-hub` | `development` `70e9d1e` | `0.1.0` at root; `0.1.1-preea3f0dd5` under `.dim/qg` | Full scan; generated runtime DB, caches, dependency checkout and reports; separate source check. |
@@ -106,7 +105,7 @@ the recurring exceptions above. These changes target duplication at its source:
 | Size and directives | Pin existing violations for the three affected rules instead of raising ceilings per file or listing unchecked scripts. Keep byte limits and distinguish the warning and error thresholds for line and directory counts. |
 | File layout and Git | Share artifact classifications with naming allowlists. Keep naming and companion policies opt-in, since patterns are project-specific. Keep tracked-ignore integrity separate from optional `.gitignore` placement style; the latter need not create extra ignore files. |
 | JavaScript and package integrity | Detect ordinary JS and TS test suffixes without extra settings. Keep pnpm checks tied to workspace markers; don't skip lockfile integrity just because a lockfile is generated. |
-| Tool rules and executable checks | Keep AKB, CSpell, formatter and linter adapters opt-in. Scoped tool settings and separate executable checks reflect actual project policy. Ordinary test runner defaults do not require a custom shell command per adapter. |
+| Tool rules and executable checks | Keep external project rules, CSpell, formatter and linter adapters opt-in. Scoped tool settings and separate executable checks reflect actual project policy. Ordinary test runner defaults do not require a custom shell command per adapter. |
 | CLI and core | Reuse the existing snapshot, rule override and artifact machinery. Keep full, changed and staged semantics for the pinned comparison; do not hide inputs from Git or reference checks. |
 
 The release plan now derives ordering for all 19 public manifests from runtime

@@ -1,0 +1,7 @@
+ruleModules:
+  - "./rules.mjs"
+rules:
+  example/note-name: error
+hooks:
+  preCommit:
+    installation: off

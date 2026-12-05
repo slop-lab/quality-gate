@@ -261,7 +261,7 @@ export type PreCommitCheck = CheckConfig;
 export interface QualityGateConfig {
   /** Optional CLI rule sets, installed separately in the project. */
   presets?: ("js" | "js-directives" | "js-test-fixtures")[];
-  /** Project-relative modules or installed packages exporting custom rules. */
+  /** Root-only CLI list of trusted local files or installed rule packages. */
   ruleModules?: string[];
   /** Shared command/test checks, executed after rules by the CLI and hooks. */
   checks?: CheckConfig[];

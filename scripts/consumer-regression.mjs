@@ -22,7 +22,7 @@ const fixtures = new URL(
   import.meta.url,
 );
 // cspell:words lrad
-export const consumers = ["akb", "knowledge-atlas", "dcm", "wikai", "lrad-cc"];
+const consumers = ["knowledge-atlas", "dcm", "wikai", "lrad-cc"];
 const baselineRevision = "019f454ab47da25aa3bbb1eb931c67868afabd98";
 
 /**
@@ -226,7 +226,7 @@ async function main() {
     : await mkdtemp(join(tmpdir(), "qg-consumers-"));
   let status = 0;
   try {
-    for (const consumer of consumers) {
+    for (const consumer of cases ? Object.keys(cases) : consumers) {
       try {
         const fixture = cases?.[consumer];
         const root = await (values.repos

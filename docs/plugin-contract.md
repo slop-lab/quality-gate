@@ -15,10 +15,46 @@ See [custom file path policies](file-paths.md) for the `createFilePathRule` help
 Plugin lifecycle hooks, rich input discovery, and automatic fix application are
 not implemented.
 
-For installed packages, `ruleModules` resolves package names and exported paths from
-the configured project root with Node's `import` export conditions. QG also
-accepts packages exposing only a `require` entry. Relative file paths resolve
-from the project root.
+## Loading an external rule pack
+
+Install a trusted rule pack in the consumer project and select it in the root
+`.qg.yaml`. Installation and loading are separate; QG does not install plugins.
+
+```yaml
+ruleModules: ["@example/qg-notes"]
+rules:
+  example/note-name: error
+```
+
+Use an installed package name or exported subpath, a local path starting with
+`.` (such as `./rules.mjs`), or an absolute file path. Relative paths resolve
+from the QG project root, not the current directory or the config file's
+directory. Package resolution starts at the project root and uses Node's
+`import` conditions first, with `require` resolution as a fallback when the
+import entry cannot be resolved. A module that fails during evaluation is not
+retried as a different export. URLs and package import aliases are not supported.
+
+Export a `rules` array of `Rule` objects (each with `metadata` and `check`), a
+`ruleProvider` implementing `getRules()` and `execute()`, or either value as a
+default export. CommonJS modules can assign the value directly to
+`module.exports`. QG selects the first non-null value in `rules`,
+`ruleProvider`, `default` order. If that value is malformed, QG fails rather
+than trying another export. See the [runnable example](../examples/external-rules/README.md)
+for a module that can be used as a local file or published separately.
+
+Repeated identical specifiers are deduplicated. Rule IDs must be unique
+across all loaded packs and built-in rules; use a namespace you own. Configure
+IDs via `rules` or `overrides`, respecting each rule's `defaultEnabled` setting.
+An enabled setting for a rule that was not loaded is a configuration error.
+Use `qg rules --format json` to inspect the loaded catalog. Module resolution,
+evaluation, and validation failures are CLI errors (exit status `2`).
+
+**Trust boundary:** plugins execute as ordinary Node.js code with QG's process
+permissions, including during catalog discovery and when all plugin rules are
+off. Validation is not a sandbox. Only run QG on trusted configuration and
+plugin code. Configuration and module code come from the working tree even
+when checking staged files. Restart a running daemon after changing a plugin
+or its dependencies.
 
 ## Principles
 

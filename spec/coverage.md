@@ -1,5 +1,3 @@
-<!-- akb-spec:format:v1 -->
-
 # Specification coverage
 
 All blocks await review. This ledger separates production modules, test and example sources, and repository inputs. See the counts and second-pass findings below and [review inventory](review-inventory.md) for evidence and decisions.

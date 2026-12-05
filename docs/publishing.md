@@ -66,10 +66,10 @@ optional, peer, and development dependencies. Stable source manifests and the
 workspace lockfile do not change.
 Archive file modes are fixed: executables are `0755`, other files are `0644`.
 
-`plan.json` lists all 19 archives and exact pins in runtime dependency order.
+`plan.json` lists all 18 archives and exact pins in runtime dependency order.
 The six packages in the `setup-c` CLI closure are `@slop-lab/qg`,
 `@slop-lab/qg-core`, `@slop-lab/qg-run-checks`, `@slop-lab/qg-rules-files`,
-`@slop-lab/qg-rules-git`, and `@slop-lab/qg-rules-recommended`. All 19 packages
+`@slop-lab/qg-rules-git`, and `@slop-lab/qg-rules-recommended`. All 18 packages
 use the same base version for the current release; the prerelease plan adds
 the source SHA suffix.
 
@@ -97,18 +97,19 @@ by the consumer's presets, `ruleModules`, and check adapters. The helper always
 includes the CLI and walks exact internal runtime, optional, and peer pins.
 The `js`, `js-directives`, and `js-test-fixtures` presets need `qg-rules-js`.
 
-Plaitformer and Router4u use `vendor/quality-gate` and the providers in the
-example below. Wikai uses `.dim/quality-gate`; pass `@slop-lab/qg-rules-js`,
-`@slop-lab/qg-rules-biome`, and `@slop-lab/qg-rules-prettier` instead.
+The example below selects the JS preset for a consumer using
+`vendor/quality-gate`. For the formatter profile under `.dim/quality-gate`,
+also pass `@slop-lab/qg-rules-biome` and `@slop-lab/qg-rules-prettier`.
 For the `setup-c` CLI-only smoke, omit all provider arguments and expect six
-archives. External checks and tools are separate consumer dependencies.
+archives. Install third-party rule packs and other tools separately; the QG
+archive plan does not distribute them.
 
 ```sh
 set -eu
 : "${QG_DEPENDENCY_CACHE:?set the approved third-party npm route}"
 vendor=vendor/quality-gate
 node "$qg_source/scripts/pack-internal-install.mjs" prepare "$vendor" \
-  "$artifacts" "$sha" @slop-lab/qg-rules-js @slop-lab/qg-rules-akb
+  "$artifacts" "$sha" @slop-lab/qg-rules-js
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
@@ -186,7 +187,7 @@ set -eu
 : "${sha:?set the full reviewed SHA}"
 : "${artifacts:?set the verified archive directory}"
 order=$(mktemp)
-jq -e --arg sha "$sha" 'length == 19 and all(.[]; .gitHead == $sha)' "$artifacts/plan.json" > /dev/null
+jq -e --arg sha "$sha" 'length == 18 and all(.[]; .gitHead == $sha)' "$artifacts/plan.json" > /dev/null
 jq -r '.[].filename' "$artifacts/plan.json" > "$order"
 while IFS= read -r archive; do
   tgz="$artifacts/$archive"
@@ -346,7 +347,7 @@ credentials in the publishing machine's user configuration. See
 [scoped public packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/).
 
 Before starting the release, check whether the target versions already exist.
-Generate the exact names and versions for all 19 packages without contacting
+Generate the exact names and versions for all 18 packages without contacting
 the registry, then query each with `npm view <name@version> version` against
 the public npm registry.
 

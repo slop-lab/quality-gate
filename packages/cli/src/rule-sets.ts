@@ -26,7 +26,17 @@ export async function loadRules(
   root: string,
   config?: QualityGateConfig,
 ): Promise<Rule[]> {
-  const rules = [...recommendedRules];
+  const rules: Rule[] = [];
+  const sources = new Map<string, string>();
+  function addRule(rule: Rule, source: string): void {
+    const id = rule.metadata.id;
+    const previous = sources.get(id);
+    if (previous)
+      throw new Error(`Duplicate rule ID: ${id} (${previous} and ${source})`);
+    sources.set(id, source);
+    rules.push(rule);
+  }
+  for (const rule of recommendedRules) addRule(rule, "recommended rules");
   const presetRules = new Set<Rule>();
   for (const preset of new Set(config?.presets ?? [])) {
     const definition = optionalPresets[preset];
@@ -54,48 +64,15 @@ export async function loadRules(
       );
     for (const rule of extra) {
       if (!presetRules.has(rule)) {
-        rules.push(rule);
+        addRule(rule, `preset ${preset}`);
         presetRules.add(rule);
       }
     }
   }
   for (const specifier of new Set(config?.ruleModules ?? [])) {
-    let loaded: Record<string, unknown>;
-    try {
-      const entry =
-        specifier.startsWith(".") || isAbsolute(specifier)
-          ? pathToFileURL(resolve(root, specifier)).href
-          : resolveProjectPackage(root, specifier);
-      loaded = await import(entry);
-    } catch (error) {
-      throw new Error(
-        `Cannot load rule module ${JSON.stringify(specifier)}: ${error instanceof Error ? error.message : String(error)}`,
-        { cause: error },
-      );
-    }
-    const extra = loaded.rules ?? loaded.ruleProvider ?? loaded.default;
-    if (isRuleProvider(extra)) {
-      try {
-        rules.push(...(await createRulesFromProvider(extra)));
-      } catch (error) {
-        throw new Error(
-          `Invalid rule provider in ${JSON.stringify(specifier)}: ${error instanceof Error ? error.message : String(error)}`,
-          { cause: error },
-        );
-      }
-    } else if (Array.isArray(extra) && extra.every(isRule)) {
-      rules.push(...extra);
-    } else {
-      throw new Error(
-        `Rule module ${JSON.stringify(specifier)} must export a rules array (named rules or default) with valid rule metadata and check functions, or a ruleProvider implementing getRules() and execute().`,
-      );
-    }
-  }
-  const ids = new Set<string>();
-  for (const rule of rules) {
-    if (ids.has(rule.metadata.id))
-      throw new Error(`Duplicate rule ID: ${rule.metadata.id}`);
-    ids.add(rule.metadata.id);
+    const source = `rule module ${JSON.stringify(specifier)}`;
+    for (const rule of await loadRuleModule(root, specifier))
+      addRule(rule, source);
   }
   for (const settings of [
     config?.rules,
@@ -108,13 +85,79 @@ export async function loadRules(
           : Array.isArray(setting)
             ? setting[0]
             : setting.severity;
-      if (severity !== "off" && !ids.has(id))
+      if (severity !== "off" && !sources.has(id))
         throw new Error(
           `Rule ${id} is not loaded. Select its preset in the root .qg.yaml (presets: [js], [js-directives], or [js-test-fixtures]) and install the corresponding rule package, or add its module to ruleModules.`,
         );
     }
   }
   return rules;
+}
+
+async function loadRuleModule(
+  root: string,
+  specifier: string,
+): Promise<readonly Rule[]> {
+  const label = JSON.stringify(specifier);
+  let entry: string;
+  if (specifier.startsWith(".") || isAbsolute(specifier)) {
+    entry = pathToFileURL(resolve(root, specifier)).href;
+  } else {
+    if (specifier.includes(":") || specifier.startsWith("#"))
+      throw new Error(
+        `Invalid rule module ${label}: use an installed package name or a local file path, not a URL or package import alias.`,
+      );
+    try {
+      entry = resolveProjectPackage(root, specifier);
+    } catch (error) {
+      throw new Error(
+        `Cannot resolve rule module ${label} from the project root. Install the package in the project and check its exports: ${errorMessage(error)}`,
+        { cause: error },
+      );
+    }
+  }
+
+  let loaded: Record<string, unknown>;
+  try {
+    loaded = await import(entry);
+  } catch (error) {
+    throw new Error(
+      `Cannot load rule module ${label}: ${errorMessage(error)}`,
+      { cause: error },
+    );
+  }
+
+  const exportName =
+    loaded.rules != null
+      ? "rules"
+      : loaded.ruleProvider != null
+        ? "ruleProvider"
+        : "default";
+  const extra = loaded[exportName];
+  if (isRuleProvider(extra)) {
+    try {
+      return await createRulesFromProvider(extra);
+    } catch (error) {
+      throw new Error(
+        `Invalid rule provider in ${label} (export ${exportName}): ${errorMessage(error)}`,
+        { cause: error },
+      );
+    }
+  }
+  if (!Array.isArray(extra))
+    throw new Error(
+      `Rule module ${label} must export a rules array or a rule provider implementing getRules() and execute(); invalid ${exportName} export.`,
+    );
+  const invalid = extra.findIndex((rule) => !isRule(rule));
+  if (invalid !== -1)
+    throw new Error(
+      `Invalid rule in module ${label}: ${exportName}[${invalid}] must have valid rule metadata and a check function.`,
+    );
+  return extra;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function resolveProjectPackage(root: string, specifier: string): string {

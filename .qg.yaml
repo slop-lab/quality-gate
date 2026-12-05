@@ -1,6 +1,5 @@
 presets: [js]
 ruleModules:
-  - "@slop-lab/qg-rules-akb"
   - "@slop-lab/qg-rules-biome"
   - "@slop-lab/qg-rules-cspell"
   - "./scripts/qg-rules.mjs"
@@ -13,7 +12,6 @@ artifacts:
     include: ["**/*.tgz", "examples/cargo/build/**"]
 
 rules:
-  akb/spec-documents: error
   external/biome:
     severity: error
     options:

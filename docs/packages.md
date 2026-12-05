@@ -17,7 +17,6 @@ roles. Individual rules and selections share their domain package.
 | `qg-rule-adapter-stdin` | Snapshot stdin rule factory and command caching | core |
 | `qg-rules-git` | Git hygiene policies | core |
 | `qg-rules-files` | File layout, content/directory limits, Markdown policies and reference extractors | core, Markdown parser |
-| `qg-rules-akb` | Opt-in AKB managed Markdown and review inventory checks | core, Markdown parser |
 | `qg-rules-js` | JS/TS directives, fixture practices, package manifests and pnpm integrity | core, TypeScript parser |
 | `qg-rules-biome` | Per-file Biome formatting rule | core, rule-adapter-stdin |
 | `qg-rules-prettier` | Per-file Prettier formatting rule | core, rule-adapter-stdin |
@@ -47,6 +46,9 @@ package groups source directives, test fixtures, package manifests and pnpm
 integrity. The `js` preset loads its collection; focused `js-directives` and
 `js-test-fixtures` presets select subsets from that same installed package.
 Per-rule settings control enablement, severity and options.
+
+External rule packs are owned and installed by their consumers. They are not
+part of the QG release graph; see the [plugin contract](plugin-contract.md).
 
 `qg-rules-files` groups layout, limits, Markdown policies and source references. It exposes
 individual rules and `layoutRules`, `fileLimitRules`, `markdownRules`, `sourceRules` collections

@@ -65,12 +65,21 @@ export function isRuleMetadata(value: unknown): value is RuleMetadata {
     ["error", "warning", "info"].includes(metadata.defaultSeverity) &&
     (metadata.defaultEnabled === undefined ||
       typeof metadata.defaultEnabled === "boolean") &&
+    (metadata.preserveDiagnosticSeverity === undefined ||
+      typeof metadata.preserveDiagnosticSeverity === "boolean") &&
+    (metadata.ignoreGeneratedArtifacts === undefined ||
+      typeof metadata.ignoreGeneratedArtifacts === "boolean") &&
+    (metadata.docsUrl === undefined || typeof metadata.docsUrl === "string") &&
     Array.isArray(metadata.supports) &&
     metadata.supports.length > 0 &&
-    metadata.supports.every((mode) => mode === "changed" || mode === "full") &&
+    metadata.supports.findIndex(
+      (mode) => mode !== "changed" && mode !== "full",
+    ) === -1 &&
     ["file", "directory", "package", "repo"].includes(metadata.scope) &&
     Array.isArray(metadata.requires) &&
-    metadata.requires.every((input) => typeof input === "string") &&
+    metadata.requires.findIndex((input) => typeof input !== "string") === -1 &&
+    (metadata.generatedArtifacts === undefined ||
+      Array.isArray(metadata.generatedArtifacts)) &&
     ["none", "suggestion", "edit"].includes(metadata.fixable)
   );
 }
@@ -82,12 +91,14 @@ export async function createRulesFromProvider<TOptions = unknown>(
   if (!isRuleProvider(provider))
     throw new Error("Rule provider must implement getRules() and execute().");
   const metadata = await provider.getRules();
-  if (
-    !Array.isArray(metadata) ||
-    metadata.some((item) => !isRuleMetadata(item))
-  )
+  if (!Array.isArray(metadata))
     throw new Error(
       "Rule provider getRules() must return an array of valid rule metadata.",
+    );
+  const invalid = metadata.findIndex((item) => !isRuleMetadata(item));
+  if (invalid !== -1)
+    throw new Error(
+      `Rule provider getRules()[${invalid}] must be valid rule metadata.`,
     );
   const ids = new Set<string>();
   return metadata.map((item) => {
@@ -105,9 +116,9 @@ export async function createRulesFromProvider<TOptions = unknown>(
         if (
           !result ||
           !Array.isArray(result.diagnostics) ||
-          result.diagnostics.some(
+          result.diagnostics.findIndex(
             (diagnostic) => !isDiagnosticFor(diagnostic, item.id),
-          )
+          ) !== -1
         )
           throw new Error(
             `Rule provider execute(${item.id}) must return diagnostics with the matching ruleId, message, severity, and scope.`,

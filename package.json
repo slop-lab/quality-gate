@@ -18,7 +18,6 @@
     "@slop-lab/qg-rules-cspell": "0.1.2",
     "@slop-lab/qg-core": "0.1.2",
     "@slop-lab/qg-rule-test-utils": "0.1.2",
-    "@slop-lab/qg-rules-akb": "0.1.2",
     "@slop-lab/qg-rules-biome": "0.1.2",
     "@slop-lab/qg-rules-prettier": "0.1.2",
     "@slop-lab/qg-rules-eslint": "0.1.2",

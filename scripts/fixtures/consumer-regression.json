@@ -1,8 +1,8 @@
 {
-  "akb": {
+  "generated-reports": {
     "files": {
       ".qg.yaml": "hooks: {preCommit: {installation: off}}\nartifacts:\n  generated:\n    include: ['**/reports/**']\nrules:\n  files/max-lines: [error, {limit: 6, warningLimit: 6}]\n",
-      "README.md": "# AKB\n",
+      "README.md": "# Generated reports\n",
       "docs/notes.txt": "One\nTwo\nThree\nFour\nFive\nSix\nSeven\n",
       "reports/detail.txt": "One\nTwo\nThree\nFour\nFive\nSix\nSeven\n"
     },

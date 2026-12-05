@@ -98,8 +98,8 @@ After `just build`, run it by itself with:
 node --test scripts/consumer-regression.test.mjs
 ```
 
-The fixtures model tracked generated reports (AKB), path exclusions
-(Knowledge Atlas), generated Cargo lockfiles (DCM), Markdown link coordinates
+The fixtures model tracked generated reports, path exclusions (Knowledge Atlas),
+generated Cargo lockfiles (DCM), Markdown link coordinates
 (Wikai), and directory-scoped companion exclusions (LRAD CC). Each also has
 authored input that must still be diagnosed. Review the exact expected
 diagnostics before changing the fixture snapshots.
@@ -158,7 +158,6 @@ for the comparison are:
 
 | Directory | Branch | Revision |
 | --- | --- | --- |
-| `akb` | `development` | `25544eae2be4671cfb12289b78445dc438ff2d43` |
 | `knowledge-atlas` | `main` | `3f6aa4d655a6a989d853f19cc4b3cce457422c9e` |
 | `dcm` | `development` | `1c2bf058f0b887b749a87d4295c8dbb4d49fe434` |
 | `wikai` | `main` | `dd6b2fd60c3abdfd981e502e987a321a027a61f1` |
@@ -168,7 +167,7 @@ For example, after confirming the addresses in the catalog:
 
 ```sh
 repos=$(mktemp -d)
-for name in akb knowledge-atlas dcm wikai lrad-cc; do
+for name in knowledge-atlas dcm wikai lrad-cc; do
   case "$name" in knowledge-atlas|wikai) branch=main ;; *) branch=development ;; esac
   git -c protocol.version=0 clone --branch "$branch" "dim://$name/main" "$repos/$name" || break
 done
@@ -177,7 +176,7 @@ done
 For exact replay, detach the temporary clones at the listed revisions. Keep
 the same installed providers and tools for both scans. For the comparison
 above, link this checkout's built `packages/rules-js` as
-`node_modules/@slop-lab/qg-rules-js` in AKB and LRAD CC, in `.dim/qg` for
+`node_modules/@slop-lab/qg-rules-js` in LRAD CC, in `.dim/qg` for
 Knowledge Atlas, and in `web` for DCM. Use `npm ci --ignore-scripts --no-audit
 --no-fund` in Wikai to install its locked rule providers and formatter tools.
 For pnpm, use the consumer's `packageManager` version, including when the
@@ -188,7 +187,7 @@ appear as a diagnostic even when the CLI itself produces valid JSON.
 node scripts/consumer-regression.mjs --baseline "$baseline/packages/cli/dist/index.mjs" --repos "$repos"
 ```
 
-The report includes the five checkout revisions. Run only on disposable,
+The report includes the four checkout revisions. Run only on disposable,
 clean, trusted clones without a QG daemon: QG can load local providers and
 their tools and may set up a local Git hook. This comparison does not run
 consumer command or test checks, or change their tracked files.
@@ -200,7 +199,6 @@ are not performance thresholds.
 
 | Consumer | Diagnostics in each build | Previous median (ms) | Current median (ms) |
 | --- | ---: | ---: | ---: |
-| `akb` | 9 | 6598 | 7978 |
 | `knowledge-atlas` | 0 | 9109 | 8556 |
 | `dcm` | 60 | 2834 | 2886 |
 | `wikai` | 0 | 62494 | 65392 |

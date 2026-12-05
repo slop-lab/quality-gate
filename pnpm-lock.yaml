@@ -23,9 +23,6 @@ importers:
       '@slop-lab/qg-rule-test-utils':
         specifier: 0.1.2
         version: link:packages/rule-test-utils
-      '@slop-lab/qg-rules-akb':
-        specifier: 0.1.2
-        version: link:packages/rules-akb
       '@slop-lab/qg-rules-biome':
         specifier: 0.1.2
         version: link:packages/rules-biome
@@ -167,28 +164,6 @@ importers:
       '@slop-lab/qg-core':
         specifier: 0.1.2
         version: link:../core
-
-  packages/rules-akb:
-    dependencies:
-      '@slop-lab/qg-core':
-        specifier: 0.1.2
-        version: link:../core
-      mdast-util-from-markdown:
-        specifier: 2.1.0
-        version: 2.1.0
-      mdast-util-gfm-table:
-        specifier: 2.0.0
-        version: 2.0.0
-      micromark-extension-gfm-table:
-        specifier: 2.1.1
-        version: 2.1.1
-    devDependencies:
-      '@slop-lab/qg-rule-test-utils':
-        specifier: 0.1.2
-        version: link:../rule-test-utils
-      '@types/mdast':
-        specifier: 4.0.4
-        version: 4.0.4
 
   packages/rules-biome:
     dependencies:

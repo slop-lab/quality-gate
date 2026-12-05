@@ -7,7 +7,6 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   compare,
-  consumers,
   loadFixtures,
   scan,
   writeFixture,
@@ -17,13 +16,11 @@ const entry = fileURLToPath(
   new URL("../packages/cli/dist/index.mjs", import.meta.url),
 );
 
-for (const consumer of consumers) {
+for (const [consumer, fixture] of Object.entries(await loadFixtures())) {
   test(`full rule scan preserves reviewed ${consumer} findings`, async (t) => {
     const temporary = await mkdtemp(join(tmpdir(), "qg-regression-"));
     t.after(() => rm(temporary, { recursive: true, force: true }));
     const root = join(temporary, consumer);
-    const fixture = (await loadFixtures())[consumer];
-    assert.ok(fixture);
     await writeFixture(root, fixture);
     const { findings } = await scan(entry, root);
     assert.deepEqual(compare(fixture.expected, findings), {

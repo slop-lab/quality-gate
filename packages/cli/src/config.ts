@@ -195,8 +195,13 @@ function normalizeConfig(value: unknown, path: string): QualityGateConfig {
   }
   if (object.ruleModules !== undefined) {
     config.ruleModules = requireStrings(object.ruleModules, "ruleModules");
-    if (config.ruleModules.some((specifier) => !specifier.trim()))
-      throw new Error("ruleModules must contain non-empty module specifiers");
+    const empty = config.ruleModules.findIndex(
+      (specifier) => !specifier.trim(),
+    );
+    if (empty !== -1)
+      throw new Error(
+        `ruleModules[${empty}] must be a non-empty module specifier`,
+      );
   }
   if (object.checks !== undefined) {
     config.checks = normalizeChecks(object.checks, "checks");

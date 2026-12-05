@@ -136,6 +136,11 @@ test("custom rule modules load relative to the project root or from project pack
     ruleModules: ["./custom.mjs", "./custom.mjs"],
     rules: { "project/custom": "error" },
   });
+  assert.ok(
+    (await loadRules(root, { ruleModules: [join(root, "custom.mjs")] })).some(
+      (rule) => rule.metadata.id === "project/custom",
+    ),
+  );
   assert.equal(
     loaded.filter((rule) => rule.metadata.id === "project/custom").length,
     1,
@@ -168,25 +173,43 @@ test("custom rule modules reject missing modules, invalid exports and duplicate 
     /Cannot load rule module.*missing/,
   );
   const invalid = [
-    "export default {};",
-    "export const rules = [{}];",
-    `export const rules = [{...${customRuleSource}, metadata: { id: 'bad' }}];`,
-    "throw new Error('module init failure');",
-  ];
-  for (const [index, source] of invalid.entries()) {
+    ["export default {};", /invalid default export/],
+    ["export const rules = [,];", /rules\[0\].*valid rule metadata/],
+    [
+      `export const rules = [{}]; export default [${customRuleSource}];`,
+      /rules\[0\].*check function/,
+    ],
+    [
+      `export const rules = [${customRuleSource}, {...${customRuleSource}, metadata: { id: 'bad' }}];`,
+      /rules\[1\].*valid rule metadata/,
+    ],
+    [
+      "throw new Error('module init failure');",
+      /Cannot load rule module.*module init failure/,
+    ],
+  ] as const;
+  for (const [index, [source, expected]] of invalid.entries()) {
     await writeFile(join(root, `invalid-${index}.mjs`), source);
     await assert.rejects(
       loadRules(root, { ruleModules: [`./invalid-${index}.mjs`] }),
-      /must export a rules array|Cannot load rule module.*module init failure/,
+      expected,
     );
   }
+  await assert.rejects(
+    loadRules(root, { ruleModules: ["node:fs"] }),
+    /Invalid rule module.*use an installed package name or a local file path/,
+  );
   await writeFile(
     join(root, "duplicate.mjs"),
-    `export const rules = [${customRuleSource}, ${customRuleSource}];`,
+    `export const rules = [${customRuleSource}];`,
+  );
+  await writeFile(
+    join(root, "other.mjs"),
+    `export default [${customRuleSource}];`,
   );
   await assert.rejects(
-    loadRules(root, { ruleModules: ["./duplicate.mjs"] }),
-    /Duplicate rule ID: project\/custom/,
+    loadRules(root, { ruleModules: ["./duplicate.mjs", "./other.mjs"] }),
+    /Duplicate rule ID: project\/custom.*duplicate\.mjs.*other\.mjs/,
   );
 });
 

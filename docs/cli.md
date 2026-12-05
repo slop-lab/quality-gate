@@ -222,13 +222,12 @@ rules:
   project/feature-entry: error
 ```
 
-Modules export a named `rules` array, a named `ruleProvider`, or either as the
-default export. Relative paths resolve from the QG root; packages resolve from
-its dependencies. Duplicate IDs and malformed modules fail explicitly.
-`qg rules` includes custom rules, and normal checks and hooks run enabled rules.
-Modules load from the working tree; restart persistent daemons after code changes.
-See [file path policies](file-paths.md) for regex and code-based rules, or
-[rule execution providers](rule-providers.md) for public subprocess/daemon interfaces.
+Relative module paths resolve from the QG root; an installed package name or
+exported subpath can be used instead. `qg rules` includes custom rules, and
+normal checks and hooks run enabled rules. Load only trusted modules: their
+code runs during discovery, even in staged checks or with all its rules off.
+See the [plugin contract](plugin-contract.md#loading-an-external-rule-pack)
+for export forms, validation, and a runnable example.
 
 ### `daemon`
 

@@ -6,8 +6,8 @@ Biome with QG's table whitespace rule.
 The [directory Markdown example](directory-md/README.md) shows a directory
 inventory policy and a read-only tool for agent navigation.
 
-The [AKB specification example](akb/README.md) shows managed Markdown and its
-review inventory, with no approval check.
+The [external rules example](external-rules/README.md) shows how to write and
+load an independent rule pack.
 
 Each test adapter directory below is a small consumer project with its own QG
 configuration, development dependencies, and a passing test.
