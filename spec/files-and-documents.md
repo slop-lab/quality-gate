@@ -38,6 +38,8 @@ When enabled, `files/allowed-path` must match the entire project-relative path. 
 
 When enabled, `docs/directory-md-policy` must partition Git-visible paths by the nearest inventory. Staged scans must use index paths and contents. A full worktree scan must include untracked paths not excluded by Git and omit worktree deletions. Changed scans must recheck owners at both ends of a rename. Paths without a nearer inventory require a root inventory unless ignored.
 
+`excludedPaths` and `includedPaths` are relative to the config file declaring each option, even when inherited or set inside an override. Root options and module exclusions remain root-relative. Changed scans must recheck inventories whose listings can be affected by adding, editing, or removing a nested config, including the parent inventory's entry for the config directory.
+
 ## Document character policy
 
 `markdown/allowed-characters` must accept ASCII from U+0020 through U+007E plus tab, CR, and LF. The language and script allowances extend this to matching letters, marks, and numbers except default ignorable code points; explicit characters are allowed directly. Invalid language tags or scripts must fail configuration. Each disallowed code point must report its UTF-16 span.

@@ -189,7 +189,7 @@ tarballs together; the CLI tarball alone needs those versions in the registry.
 
 ## Publishing
 
-All 19 public packages use release version `0.1.2`, require Node.js 24 or
+All 18 public packages use release version `0.1.2`, require Node.js 24 or
 later, and are licensed under MIT. Internal dependencies use exact release
 versions; pnpm links matching packages locally through `pnpm-workspace.yaml`.
 
@@ -200,6 +200,7 @@ post-publish installation checks, follow the [publishing runbook](docs/publishin
 mise exec -- just release-check
 ```
 
-This runs CI and `npm pack --dry-run` for all public packages, including
-their prepack builds. It does not publish. Public access is set in each package's
+CI builds the packages, then runs `npm pack --dry-run --ignore-scripts` for
+all public packages. The pack preview skips lifecycle scripts, including
+`prepack`, and does not publish. Public access is set in each package's
 `publishConfig`; only the workspace root is private.

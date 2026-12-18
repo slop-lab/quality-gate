@@ -67,7 +67,8 @@ modules with the built-in exclusions for `docs/directory-md-policy`.
 export const directoryMdExcludedPaths = ["**/generated/", "**/schema.lock"];
 ```
 
-Projects can restore specific paths with the rule's `includedPaths` option.
+Projects can restore specific paths with the rule's `includedPaths` option,
+which is relative to the config file that declares it.
 Library callers can pass the same array to `createDirectoryMdPolicyRule` from
 `@slop-lab/qg-rules-files`. See the [directory inventory example](../examples/directory-md/README.md)
 for path matching and override scope.

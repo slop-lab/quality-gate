@@ -1,7 +1,9 @@
 import { posix } from "node:path";
 import {
+  alternateRootConfigNames,
   type Diagnostic,
   globToRegExp,
+  localConfigNames,
   type Rule,
   type RuleContext,
 } from "@slop-lab/qg-core";
@@ -18,9 +20,9 @@ export interface DirectoryMdOptions {
   requireRoot?: boolean;
   /** Optional listings, even for excluded paths. Globs are repository-relative. */
   ignoredPaths?: string[];
-  /** Additional repository-relative paths that must not be listed. */
+  /** Additional exclusions, relative to the config that declares this option. */
   excludedPaths?: string[];
-  /** Repository-relative exceptions to built-in, plugin, and configured exclusions. */
+  /** Exceptions to exclusions, relative to the config that declares this option. */
   includedPaths?: string[];
   /** Limit non-staged inventories to tracked paths across the repository. */
   trackedOnly?: boolean;
@@ -106,21 +108,28 @@ const policy = {
     function isExcluded(path: string, directory: string): boolean {
       let filter = filters.get(directory);
       if (!filter) {
-        const { excludedPaths, includedPaths } = context.resolveConfig(
+        const { options, optionDirectories } = context.resolveConfig(
           posix.join(directory, directoryMdFilename),
-        ).options;
-        const excluded = pathGlobs(excludedPaths);
-        const included = pathGlobs(includedPaths);
+        );
+        const excluded = pathMatcher(
+          options.excludedPaths,
+          optionDirectories?.get("excludedPaths"),
+        );
+        const included = pathMatcher(
+          options.includedPaths,
+          optionDirectories?.get("includedPaths"),
+        );
         filter = (candidate) =>
           (baseExclusions.some((glob) => glob.test(candidate)) ||
-            excluded.some((glob) => glob.test(candidate))) &&
-          !included.some((glob) => glob.test(candidate));
+            excluded?.(candidate) === true) &&
+          !included?.(candidate);
         filters.set(directory, filter);
       }
       return filter(path);
     }
     const selected = new Set<string>();
     if (context.mode === "changed") {
+      const configDirectories = new Set<string>();
       for (const change of context.changes) {
         for (const path of [
           change.path,
@@ -129,8 +138,29 @@ const policy = {
           if (!path) continue;
           const directory = posix.dirname(path);
           selected.add(owner(directory));
-          if (posix.basename(path) === directoryMdFilename) {
+          const name = posix.basename(path);
+          const isConfig =
+            localConfigNames.includes(name) ||
+            (directory === "." && alternateRootConfigNames.includes(name));
+          if (isConfig) configDirectories.add(directory);
+          if (isConfig || name === directoryMdFilename) {
             selected.add(owner(posix.dirname(directory)));
+          }
+        }
+      }
+      if (configDirectories.size) {
+        // A changed config can affect descendant inventories as well as the
+        // parent inventory's entry for the config directory itself.
+        for (const directory of documents) {
+          if (configDirectories.has(".")) {
+            selected.add(directory);
+            continue;
+          }
+          for (const ancestor of ancestors(directory)) {
+            if (configDirectories.has(ancestor)) {
+              selected.add(directory);
+              break;
+            }
           }
         }
       }
@@ -290,6 +320,19 @@ function pathGlobs(patterns: readonly string[] = []): RegExp[] {
   return patterns.map((pattern) =>
     globToRegExp(pattern.endsWith("/") ? `${pattern}**` : pattern),
   );
+}
+
+function pathMatcher(patterns?: readonly string[], directory?: string) {
+  if (!patterns?.length) return undefined;
+  const globs = pathGlobs(patterns);
+  if (directory === undefined)
+    return (path: string) => globs.some((glob) => glob.test(path));
+  const prefix = `${directory}/`;
+  return (path: string) => {
+    if (!path.startsWith(prefix) || path.length === prefix.length) return false;
+    const relative = path.slice(prefix.length);
+    return globs.some((glob) => glob.test(relative));
+  };
 }
 
 class EntryIndex {

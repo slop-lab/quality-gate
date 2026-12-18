@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import {
+  alternateRootConfigNames,
   GitWorkingTreeFileSystemProvider,
+  localConfigNames,
   type QualityGateConfig,
   type QualityGateOverride,
   type RuleConfig,
@@ -10,8 +12,6 @@ import { parse } from "yaml";
 import { normalizeChecks } from "./check-config.js";
 import { requireObject, requireStrings } from "./config-values.js";
 
-const localConfigNames = [".qg.yaml", ".qg.yml"];
-const alternateRootConfigNames = ["qg.config.yaml", "qg.config.yml"];
 const ignoredDirectories = new Set([".git", ".qg", "dist", "node_modules"]);
 
 export async function loadConfig(
@@ -76,12 +76,14 @@ export async function loadConfig(
     if (nested.rules) {
       result.overrides.push({
         files: [`${directory}/**`],
+        optionsDirectory: directory,
         rules: nested.rules,
       });
     }
     result.overrides.push(
       ...(nested.overrides ?? []).map((override) => ({
         ...override,
+        optionsDirectory: directory,
         ...(override.directory !== undefined || override.scope !== undefined
           ? {
               directory: normalizePath(

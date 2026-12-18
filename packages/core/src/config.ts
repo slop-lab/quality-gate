@@ -9,6 +9,16 @@ import type {
   RuleConfig,
 } from "./types.js";
 
+export const localConfigNames: readonly string[] = [".qg.yaml", ".qg.yml"];
+export const alternateRootConfigNames: readonly string[] = [
+  "qg.config.yaml",
+  "qg.config.yml",
+];
+
+type Resolved<TOptions> = ResolvedRuleConfig<TOptions> & {
+  optionDirectories?: Map<string, string>;
+};
+
 export function resolveRuleConfig<TOptions>(
   config: QualityGateConfig | undefined,
   rule: Rule<TOptions>,
@@ -17,10 +27,14 @@ export function resolveRuleConfig<TOptions>(
   kind: "file" | "directory" = "file",
 ): ResolvedRuleConfig<TOptions> {
   let resolved = mergeRuleConfig(
-    rule.metadata.defaultEnabled === false
-      ? "off"
-      : rule.metadata.defaultSeverity,
-    rule.metadata.defaultOptions as TOptions,
+    {
+      enabled: rule.metadata.defaultEnabled !== false,
+      severity:
+        rule.metadata.defaultEnabled === false
+          ? "error"
+          : rule.metadata.defaultSeverity,
+      options: rule.metadata.defaultOptions as TOptions,
+    },
     config?.rules?.[rule.metadata.id] as RuleConfig<TOptions> | undefined,
   );
 
@@ -28,10 +42,9 @@ export function resolveRuleConfig<TOptions>(
     for (const override of config?.overrides ?? []) {
       if (matchesOverride(path, override, kind)) {
         resolved = mergeRuleConfig(
-          resolved.enabled ? resolved.severity : "off",
-          resolved.options,
+          resolved,
           override.rules[rule.metadata.id] as RuleConfig<TOptions> | undefined,
-          resolved.message,
+          override.optionsDirectory,
         );
       }
     }
@@ -92,19 +105,11 @@ function matchesOverride(
 }
 
 function mergeRuleConfig<TOptions>(
-  severity: DiagnosticSeverity | "off",
-  options: TOptions,
+  base: Resolved<TOptions>,
   value: RuleConfig<TOptions> | undefined,
-  message?: string,
-): ResolvedRuleConfig<TOptions> {
-  if (value === undefined) {
-    return {
-      enabled: severity !== "off",
-      severity: severityValue(severity),
-      options,
-      ...(message === undefined ? {} : { message }),
-    };
-  }
+  directory?: string,
+): Resolved<TOptions> {
+  if (value === undefined) return base;
 
   const setting = Array.isArray(value)
     ? { severity: value[0], options: value[1] }
@@ -112,11 +117,26 @@ function mergeRuleConfig<TOptions>(
       ? { severity: value }
       : value;
   const nextSeverity = setting.severity ?? "error";
-  const nextMessage = setting.message ?? message;
+  const nextMessage = setting.message ?? base.message;
+  const nextOptions = setting.options;
+  let optionDirectories = base.optionDirectories;
+  if (isObject(nextOptions)) {
+    if (directory && directory !== ".") {
+      optionDirectories ??= new Map();
+      for (const key of Object.keys(nextOptions)) {
+        optionDirectories.set(key, directory);
+      }
+    } else if (optionDirectories) {
+      for (const key of Object.keys(nextOptions)) optionDirectories.delete(key);
+    }
+  } else if (nextOptions != null) {
+    optionDirectories = undefined;
+  }
   return {
     enabled: nextSeverity !== "off",
     severity: severityValue(nextSeverity),
-    options: mergeOptions(options, setting.options),
+    options: mergeOptions(base.options, nextOptions),
+    ...(optionDirectories?.size ? { optionDirectories } : {}),
     ...(nextMessage === undefined ? {} : { message: nextMessage }),
   };
 }

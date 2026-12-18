@@ -45,10 +45,25 @@ A pattern that matches only excluded paths is an error. A broader pattern
 that also matches a listable path stays valid and skips the excluded matches.
 
 Use `excludedPaths` to add to built-in and plugin exclusions, and
-`includedPaths` to make matching paths listable again. Both take QG-root-relative
-globs. A trailing slash selects a directory and its descendants. Settings are
-resolved as for `DIRECTORY.md` in the candidate's directory, even if the
-inventory lives in an ancestor. Use a nested `.qg.yaml` or a root override:
+`includedPaths` to make matching paths listable again. Both take globs relative
+to the config file that declares the option. Inherited options keep that base
+even when a nested config changes another option. An override's `directory`
+limits where it applies; it does not change the base of either option. A
+trailing slash selects a directory and its descendants.
+
+Settings are resolved as for `DIRECTORY.md` in the candidate's directory,
+even if the inventory lives in an ancestor. For example, in `pkg/.qg.yaml`:
+
+```yaml
+rules:
+  docs/directory-md-policy:
+    options:
+      excludedPaths: ["pkg/"]
+```
+
+This excludes `pkg/pkg/` and its descendants, not the parent inventory's
+`pkg/` entry. Options in the root config, including root overrides, still use
+QG-root-relative globs:
 
 ```yaml
 overrides:
@@ -60,11 +75,15 @@ overrides:
           includedPaths: ["packages/cli/package.json"]
 ```
 
-`ignoredPaths` is distinct: it makes matching paths optional, including paths
-that would otherwise be excluded. Set it on the inventory's rule options to
-allow a path both to be omitted and to satisfy a listing without error.
-Plugins can add to the defaults by exporting `directoryMdExcludedPaths` from
-a module loaded via `ruleModules`.
+`ignoredPaths` is distinct: it uses QG-root-relative globs and makes matching
+paths optional, including paths that would otherwise be excluded. Set it on the
+inventory's rule options to allow a path both to be omitted and to satisfy a
+listing without error.
+Plugins can add to the defaults by exporting QG-root-relative
+`directoryMdExcludedPaths` from a module loaded via `ruleModules`.
+
+Changing, adding, or deleting a nested config in a changed scan also rechecks
+affected parent and descendant inventories.
 
 Staged checks use index paths and index documents, including staged deletions
 and rename origins. Full checks use the working tree: tracked paths still

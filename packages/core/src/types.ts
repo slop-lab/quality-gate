@@ -210,6 +210,8 @@ export interface ResolvedRuleConfig<TOptions = unknown> {
   enabled: boolean;
   severity: DiagnosticSeverity;
   options: TOptions;
+  /** Project-relative declaration directory per option; absent entries use the project root. */
+  optionDirectories?: ReadonlyMap<string, string>;
 }
 
 export interface Rule<TOptions = unknown> {
@@ -287,6 +289,8 @@ export interface QualityGateOverride {
   excludedFiles?: string[];
   /** A project-relative base directory; files/excludedFiles become relative to it. */
   directory?: string;
+  /** Project-relative directory that declared the options, independent of the match scope. */
+  optionsDirectory?: string;
   scope?: "self" | "subtree";
   rules: Record<string, RuleConfig>;
 }

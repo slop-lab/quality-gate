@@ -4,7 +4,12 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { type Rule, resolveRuleConfig } from "@slop-lab/qg-core";
+import {
+  type Rule,
+  resolveRuleConfig,
+  runQualityGate,
+} from "@slop-lab/qg-core";
+import { createDirectoryMdPolicyRule } from "@slop-lab/qg-rules-recommended";
 import { loadConfig } from "./config.js";
 
 const rule: Rule<{ limit: number }> = {
@@ -53,6 +58,171 @@ test("nested .qg.yaml files inherit and override by directory", async (t) => {
   assert.equal(generated.enabled, true);
   assert.equal(generated.severity, "warning");
   assert.equal(generated.options.limit, 10);
+});
+
+const inventoryRuleId = "docs/directory-md-policy";
+
+function inventory(rows: { directories?: string[]; files?: string[] }) {
+  const section = (title: string, paths: string[] = []) =>
+    paths.length
+      ? `\n## ${title}\n\n${paths.map((path) => `- \`${path}\`: Fixture path.`).join("\n")}\n`
+      : "";
+  return `# Inventory\n\n## Overview\n\nFixture inventory.\n${section("Directories", rows.directories)}${section("Files", rows.files)}`;
+}
+
+test("inventory globs keep the declaration directory of each inherited option", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-config-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
+  await write(
+    root,
+    ".qg.yaml",
+    `rules:
+  ${inventoryRuleId}:
+    options:
+      ignoredPaths: ["**/.qg.yaml", "**/.qg.yml"]
+      excludedPaths: ["root.skip"]
+overrides:
+  - directory: pkg
+    rules:
+      ${inventoryRuleId}: [error, {includedPaths: ["pkg/package.json"]}]
+`,
+  );
+  await write(
+    root,
+    "pkg/.qg.yaml",
+    `rules:
+  ${inventoryRuleId}: [error, {excludedPaths: ["pkg/"]}]
+overrides:
+  - directory: src
+    rules:
+      ${inventoryRuleId}:
+        options: {includedPaths: ["src/package.json"]}
+`,
+  );
+  await write(
+    root,
+    "pkg/src/.qg.yml",
+    `rules: {${inventoryRuleId}: warning}\n`,
+  );
+  await write(
+    root,
+    "DIRECTORY.md",
+    inventory({
+      directories: ["pkg/", "pkg/pkg/", "pkg/gen/"],
+      files: ["pkg/package.json", "pkg/src/package.json", "root.skip"],
+    }),
+  );
+  for (const path of [
+    "pkg/pkg/item.txt",
+    "pkg/gen/item.txt",
+    "pkg/package.json",
+    "pkg/src/package.json",
+    "root.skip",
+  ]) {
+    await write(root, path, "fixture\n");
+  }
+  git("init", "--quiet");
+  git("add", "-A");
+
+  const { diagnostics } = await runQualityGate({
+    root,
+    mode: "full",
+    config: await loadConfig(root),
+    rules: [createDirectoryMdPolicyRule(["pkg/gen/"])],
+  });
+  assert.deepEqual(
+    diagnostics.map(({ message }) => message),
+    [
+      "Inventory pattern matches only excluded paths: pkg/pkg/ (for example pkg/pkg/).",
+      "Inventory pattern matches only excluded paths: pkg/gen/ (for example pkg/gen/).",
+      "Inventory pattern matches only excluded paths: root.skip (for example root.skip).",
+    ],
+  );
+});
+
+test("adding, modifying, or deleting a nested config rechecks parent and descendant inventories", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "qg-config-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
+  const commit = () =>
+    git(
+      "-c",
+      "user.name=QG",
+      "-c",
+      "user.email=qg@example.test",
+      "-c",
+      "commit.gpgSign=false",
+      "commit",
+      "--quiet",
+      "--no-verify",
+      "-m",
+      "Fixture",
+    );
+  await write(
+    root,
+    ".qg.yaml",
+    `rules:
+  ${inventoryRuleId}:
+    options:
+      ignoredPaths: [".qg.yaml", "**/.qg.yml"]
+      excludedPaths: ["pkg/"]
+      includedPaths: ["pkg/deep/"]
+`,
+  );
+  await write(root, "DIRECTORY.md", inventory({ directories: ["pkg/"] }));
+  await write(root, "pkg/DIRECTORY.md", inventory({ directories: ["deep/"] }));
+  await write(
+    root,
+    "pkg/deep/DIRECTORY.md",
+    inventory({ files: ["item.txt"] }),
+  );
+  await write(root, "pkg/deep/item.txt", "fixture\n");
+  git("init", "--quiet");
+  git("add", "-A");
+  commit();
+
+  const policy = createDirectoryMdPolicyRule();
+  const nested = "pkg/.qg.yml";
+  for (const [status, options, expectedPaths] of [
+    [
+      "added",
+      { includedPaths: [] },
+      ["DIRECTORY.md", "pkg/DIRECTORY.md", "pkg/deep/DIRECTORY.md"],
+    ],
+    [
+      "modified",
+      { excludedPaths: ["deep/"], includedPaths: [] },
+      ["pkg/DIRECTORY.md", "pkg/deep/DIRECTORY.md"],
+    ],
+    ["deleted", undefined, ["DIRECTORY.md"]],
+  ] as const) {
+    if (options) {
+      await write(
+        root,
+        nested,
+        `rules:\n  ${inventoryRuleId}: [error, ${JSON.stringify(options)}]\n`,
+      );
+    } else {
+      await rm(join(root, nested));
+    }
+    git("add", "-A");
+    const scan = { root, rules: [policy], config: await loadConfig(root) };
+    const changed = await runQualityGate({
+      ...scan,
+      mode: "changed",
+      staged: true,
+    });
+    const full = await runQualityGate({ ...scan, mode: "full" });
+    assert.deepEqual(changed.changes, [{ path: nested, status }]);
+    assert.deepEqual(
+      full.diagnostics.map(({ path }) => path),
+      expectedPaths,
+      status,
+    );
+    assert.deepEqual(changed.diagnostics, full.diagnostics, status);
+    commit();
+  }
 });
 
 test("nested discovery ignores local output but loads tracked and visible policies", async (t) => {
